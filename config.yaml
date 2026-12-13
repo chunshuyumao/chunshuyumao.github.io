@@ -1,0 +1,40 @@
+site:
+  title: "椿树与猫"
+  author: "chunshuyumao"
+  description: "记录一些东西"
+  baseURL: "https://chunshuyumao.github.io"
+  perPage: 10
+
+pandoc:
+  args:
+    - "-f"
+    - "markdown+footnotes+fenced_code_blocks+east_asian_line_breaks+tex_math_dollars+pipe_tables+strikeout"
+    - "-t"
+    - "html5"
+    - "--wrap=none"
+    - "--math-method=mathml"
+    - "--syntax-highlighting=tango"
+    - "-L"
+    - "/home/chunshuyumao/Documents/Pandoc/filters/cite_etal.lua"
+    - "--data-dir"
+    - "/home/chunshuyumao/Documents/Pandoc"
+    - "--resource-path"
+    - "/home/chunshuyumao/Documents/Pandoc"
+    - "--metadata-file"
+    - "meta.yml"
+    - "--bibliography"
+    - "ZoteroLibrary.json"
+    - "--csl"
+    - "csl/china-national-standard-gb-t-7714-2005.csl"
+
+build:
+  outputDir: "public"
+  contentDir: "content"
+  templateDir: "templates"
+  staticDir: "static"
+
+deploy:
+  remote: "git@github.com-blog:chunshuyumao/chunshuyumao.github.io.git"
+  branch: "main"
+  message: ""
+

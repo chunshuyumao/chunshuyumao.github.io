@@ -1,0 +1,61 @@
+{{ define "list-content" }}
+{{ if .IsHome }}
+<section class="intro">
+  <p>{{ .Site.Site.Description }}</p>
+</section>
+{{ end }}
+
+{{ if .Title }}<h1 class="page-title">{{ .Title }}</h1>{{ end }}
+
+{{ if .Tags }}
+<ul class="tag-cloud">
+  {{ range .Tags }}<li><a href="{{ .URL }}">{{ .Name }} <span class="count">{{ .Count }}</span></a></li>{{ end }}
+</ul>
+{{ end }}
+
+{{ if .Years }}
+<div class="archive">
+  {{ range .Years }}
+  <h2>{{ .Year }}</h2>
+  <ul>
+    {{ range .Posts }}<li><time>{{ fmtDate .Date }}</time><a href="{{ .URL }}">{{ .Title }}</a></li>{{ end }}
+  </ul>
+  {{ end }}
+</div>
+{{ end }}
+
+{{ if and (not .Tags) (not .Years) .Posts }}
+<ul class="post-list">
+  {{ range .Posts }}
+  <li>
+    <a href="{{ .URL }}" class="post-title">{{ .Title }}</a>
+    <div class="post-meta">
+      <time>{{ fmtDate .Date }}</time>
+      {{ if .Description }}<span class="desc">{{ .Description }}</span>{{ end }}
+    </div>
+  </li>
+  {{ end }}
+</ul>
+
+{{ if gt .TotalPages 1 }}
+<nav class="pager">
+  {{ if .PrevURL }}<a href="{{ .PrevURL }}">← 上一页</a>{{ else }}<span></span>{{ end }}
+  <span>{{ .PageNum }} / {{ .TotalPages }}</span>
+  {{ if .NextURL }}<a href="{{ .NextURL }}">下一页 →</a>{{ else }}<span></span>{{ end }}
+</nav>
+{{ end }}
+{{ end }}
+
+{{ if eq .Title "搜索" }}
+<div class="search-box">
+  <input id="q" type="search" placeholder="输入关键词…" autofocus>
+</div>
+<ul id="results" class="post-list"></ul>
+{{ end }}
+
+{{ if eq .Title "搜索" }}
+<script src="/js/search.js"></script>
+{{ end }}
+
+
+{{ end }}
