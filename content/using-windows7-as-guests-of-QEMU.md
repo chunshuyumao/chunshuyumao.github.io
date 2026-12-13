@@ -12,7 +12,7 @@ date: 2023-04-14 14:25:13
 
 # 前言
 
-{% post_link after-a-year-of-using-linux-as-the-main-computer '使用 Linux 作为主力机一年后' %} 提到可以使用 [QEMU](https://www.qemu.org "QEMU") 虚拟一个 Windows 系统，在里边使用国产毒瘤，干净又卫生，今天它来了。
+[使用 Linux 作为主力机一年后](https://chunshuyumao.github.io/posts/after-a-year-of-using-linux-as-the-main-computer/)提到可以使用 [QEMU](https://www.qemu.org "QEMU") 虚拟一个 Windows 系统，在里边使用国产毒瘤，干净又卫生，今天它来了。
 
 本次教程主要虚拟的是 Windows7，因为 WindowsXP 太老了，自己不知道怎么安装；Windows10 太高级了，装了卡得不要不要的；至于 Windows8 这种系统单纯就是觉得太垃圾了，没必要安装。
 

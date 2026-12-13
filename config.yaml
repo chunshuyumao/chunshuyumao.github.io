@@ -14,6 +14,7 @@ pandoc:
     - "--wrap=none"
     - "--math-method=mathml"
     - "--syntax-highlighting=tango"
+    - "--filter=pandoc-crossref"
     - "-L"
     - "/home/chunshuyumao/Documents/Pandoc/filters/cite_etal.lua"
     - "--data-dir"
