@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+<title>椿树与猫</title>
+<link>https://chunshuyumao.github.io</link>
+<description>记录一些东西</description>
+<language></language>
+<item>
+<title>typepad 的数学模型</title>
+<link>https://chunshuyumao.github.io/posts/themathematicalmodeloftypepad/</link>
+<guid>https://chunshuyumao.github.io/posts/themathematicalmodeloftypepad/</guid>
+<pubDate>Sat, 12 Dec 2026 13:40:31 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>typepad — 打字即演奏（设计动机）</title>
+<link>https://chunshuyumao.github.io/posts/typepad-typingasplaying-designmotivation/</link>
+<guid>https://chunshuyumao.github.io/posts/typepad-typingasplaying-designmotivation/</guid>
+<pubDate>Wed, 07 Oct 2026 22:00:21 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>安装 RoseTTAFold</title>
+<link>https://chunshuyumao.github.io/posts/installation-of-rosettafold/</link>
+<guid>https://chunshuyumao.github.io/posts/installation-of-rosettafold/</guid>
+<pubDate>Sun, 30 Apr 2023 08:13:40 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>在 VIM 中安装 vim-pandoc-syntax 插件</title>
+<link>https://chunshuyumao.github.io/posts/Use-vim-pandoc-syntax-plugin-in-vim/</link>
+<guid>https://chunshuyumao.github.io/posts/Use-vim-pandoc-syntax-plugin-in-vim/</guid>
+<pubDate>Sat, 29 Apr 2023 18:43:40 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>布努语文介绍</title>
+<link>https://chunshuyumao.github.io/posts/sherpuvnuh/</link>
+<guid>https://chunshuyumao.github.io/posts/sherpuvnuh/</guid>
+<pubDate>Thu, 27 Apr 2023 00:00:00 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>五笔输入法入门</title>
+<link>https://chunshuyumao.github.io/posts/wubi-introduction/</link>
+<guid>https://chunshuyumao.github.io/posts/wubi-introduction/</guid>
+<pubDate>Mon, 17 Apr 2023 19:32:09 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>布努文介绍</title>
+<link>https://chunshuyumao.github.io/posts/sicsherpuvnuh/</link>
+<guid>https://chunshuyumao.github.io/posts/sicsherpuvnuh/</guid>
+<pubDate>Sun, 16 Apr 2023 15:11:21 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>通过休眠在 Linux 和 windows 之间无缝切换</title>
+<link>https://chunshuyumao.github.io/posts/seamless-switch-betweem-Linux-and-windows-through-hibernation/</link>
+<guid>https://chunshuyumao.github.io/posts/seamless-switch-betweem-Linux-and-windows-through-hibernation/</guid>
+<pubDate>Sat, 15 Apr 2023 14:57:39 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>Linux 中开启大内存页</title>
+<link>https://chunshuyumao.github.io/posts/enable-hugepages-in-Linux/</link>
+<guid>https://chunshuyumao.github.io/posts/enable-hugepages-in-Linux/</guid>
+<pubDate>Sat, 15 Apr 2023 08:26:28 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>在 QEMU 中安装 Windows7 虚拟机</title>
+<link>https://chunshuyumao.github.io/posts/using-windows7-as-guests-of-QEMU/</link>
+<guid>https://chunshuyumao.github.io/posts/using-windows7-as-guests-of-QEMU/</guid>
+<pubDate>Fri, 14 Apr 2023 14:25:13 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>使用 Linux 作为主力机一年后</title>
+<link>https://chunshuyumao.github.io/posts/after-a-year-of-using-linux-as-the-main-computer/</link>
+<guid>https://chunshuyumao.github.io/posts/after-a-year-of-using-linux-as-the-main-computer/</guid>
+<pubDate>Thu, 13 Apr 2023 14:06:29 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>VSCode 通过 SSH 远程使用服务器</title>
+<link>https://chunshuyumao.github.io/posts/VSCode-通过-SSH-远程使用服务器/</link>
+<guid>https://chunshuyumao.github.io/posts/VSCode-通过-SSH-远程使用服务器/</guid>
+<pubDate>Tue, 22 Nov 2022 10:31:21 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>Pandoc 生成参考文献的 etal 问题</title>
+<link>https://chunshuyumao.github.io/posts/Pandoc-生成参考文献的-etal-问题/</link>
+<guid>https://chunshuyumao.github.io/posts/Pandoc-生成参考文献的-etal-问题/</guid>
+<pubDate>Mon, 21 Nov 2022 10:26:14 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>Pandoc: 从 Markdown 到其他格式</title>
+<link>https://chunshuyumao.github.io/posts/Pandoc-从-Markdown-到其他格式/</link>
+<guid>https://chunshuyumao.github.io/posts/Pandoc-从-Markdown-到其他格式/</guid>
+<pubDate>Sun, 20 Nov 2022 09:15:43 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>Shell 脚本加 cURL, 再见 PicGo</title>
+<link>https://chunshuyumao.github.io/posts/Shell-脚本加-cURL,再见-PicGo/</link>
+<guid>https://chunshuyumao.github.io/posts/Shell-脚本加-cURL,再见-PicGo/</guid>
+<pubDate>Mon, 27 Jun 2022 18:30:23 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>Shell 脚本下载 B 站视频</title>
+<link>https://chunshuyumao.github.io/posts/Shell脚本下载B站视频/</link>
+<guid>https://chunshuyumao.github.io/posts/Shell脚本下载B站视频/</guid>
+<pubDate>Wed, 08 Jun 2022 21:55:27 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>GitHub 图床加速</title>
+<link>https://chunshuyumao.github.io/posts/GitHub-图床加速/</link>
+<guid>https://chunshuyumao.github.io/posts/GitHub-图床加速/</guid>
+<pubDate>Mon, 23 May 2022 18:23:50 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>为什么要捉弄ta...</title>
+<link>https://chunshuyumao.github.io/posts/为什么要捉弄ta/</link>
+<guid>https://chunshuyumao.github.io/posts/为什么要捉弄ta/</guid>
+<pubDate>Thu, 19 May 2022 10:14:59 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>Zettlr 编辑器部分功能优化——网页元素及时渲染</title>
+<link>https://chunshuyumao.github.io/posts/Zettlr-编辑器部分功能优化——网页元素及时渲染/</link>
+<guid>https://chunshuyumao.github.io/posts/Zettlr-编辑器部分功能优化——网页元素及时渲染/</guid>
+<pubDate>Thu, 12 May 2022 20:20:04 +0000</pubDate>
+<description></description>
+</item>
+<item>
+<title>Zettlr 编辑器部分功能优化</title>
+<link>https://chunshuyumao.github.io/posts/Zettlr-编辑器部分功能优化/</link>
+<guid>https://chunshuyumao.github.io/posts/Zettlr-编辑器部分功能优化/</guid>
+<pubDate>Tue, 10 May 2022 09:28:40 +0000</pubDate>
+<description></description>
+</item>
+</channel></rss>

@@ -1,0 +1,384 @@
+
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manjaro 安装常用软件 · 椿树与猫</title>
+
+<link rel="canonical" href="https://chunshuyumao.github.io/posts/manjaro%e5%ae%89%e8%a3%85%e5%b8%b8%e7%94%a8%e8%bd%af%e4%bb%b6/">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/highlight.css">
+<link rel="alternate" type="application/rss+xml" href="/rss.xml">
+<script>
+(function(){var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark';})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">椿树与猫</a>
+  <nav>
+    <a href="/archives/">归档</a>
+    <a href="/tags/">标签</a>
+    <a href="/search/">搜索</a>
+    <button id="theme-toggle" title="切换主题">◐</button>
+  </nav>
+</header>
+<main>
+
+  
+<article class="post">
+  <h1>Manjaro 安装常用软件</h1>
+  <div class="meta">
+    <time datetime="2022-03-05">2022年3月5日</time>
+    · <a class="tag" href="/tags/%e5%ba%94%e7%94%a8/">应用</a> 
+  </div>
+
+  <details class="toc-mobile">
+    <summary>目录</summary>
+    <nav class="toc-body"></nav>
+  </details>
+
+  <div class="prose"><h1 id="前言">前言</h1>
+<p>前面我们已经安装好 Manjaro 系统了，现在就是安装一些常用的软件。此外，自己并非工科生，使用的 Windows 专有软件不多。</p>
+<hr />
+<h1 id="配置国内源以及更新系统">配置国内源以及更新系统</h1>
+<p>Manjaro 是国外的系统，服务器往往在国外。想要使用 Manjaro 官方软件包需要配置。以前使用 Arch 需要手动配置国内源，然而 Manjaro 更加简单：它把世界各地的软件源镜像组合到官方的文件源系统，可以使用简单的工具自动为你筛选速度最快的软件源。</p>
+<p>首先打开你的终端，输入</p>
+<pre class="shell"><code>sudo pacman-mirrors -c China -m rank</code></pre>
+<p>其中，<code>sudo</code>允许你行使管理员的命令，<code>pacman-mirrors</code>是选择最快源的命令；<code>-c</code>是指定地区，这是使用中国；<code>-m</code>是方法，我们选择<code>rank</code>，就是把速度最快的挪到前面。它会要求你输入你的密码，注意，输入密码的时候你是看不到反馈的——也就是说，你看不到自己输入的密码，那里黑漆漆的一片。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051124391.png" alt="配置国内源" />
+<figcaption aria-hidden="true">配置国内源</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051126408.png" alt="配置完成" />
+<figcaption aria-hidden="true">配置完成</figcaption>
+</figure>
+<p>好的，现在你已经有了对你来说最快的软件源。接下来我们先更新系统：</p>
+<pre class="shell"><code>sudo pacman -Syyu</code></pre>
+<p>当它询问是否安装的时候，我们选择 是 。等它继续更新系统，再次选择 是 。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051127397.png" alt="更新系统，选择y" />
+<figcaption aria-hidden="true">更新系统，选择y</figcaption>
+</figure>
+<p>在它安装这个阶段，我先介绍一下我们的指令是什么意思。</p>
+<p>Manjaro 使用的是 pacman 包管理器，记住 pacman 的一些指令即可：</p>
+<pre class="shell"><code># 这是安装一个包
+sudo pacman -S 包名
+
+# 这是查询一个包
+pacman -Ss 包名
+
+# 这是删除一个包
+sudo pacman -R 包名
+
+# 这是删除一个包和它的依赖包
+sudo pacman -Rs 包名
+
+# 这是删除系统不使用的、多余的包
+sudo pacman -Rs $(pacman -Qtdq)</code></pre>
+<p>如果你还想知道<code>pacman</code>的更过用法，你可以使用：</p>
+<pre class="shell"><code>man pacman
+# 或者
+pacman --help
+# 或者
+pacman -h</code></pre>
+<p>好的，我这边的安装已经完成了。</p>
+<hr />
+<h1 id="安装软件">安装软件</h1>
+<h2 id="安装官方应用">安装官方应用</h2>
+<h3 id="安装截图软件-flameshot">安装截图软件 Flameshot</h3>
+<pre class="shell"><code>sudo pacman -S  Flameshot</code></pre>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051234925.png" alt="Flameshot效果" />
+<figcaption aria-hidden="true">Flameshot效果</figcaption>
+</figure>
+<p>Flameshot 功能非常强大，可惜我的电脑一直运行不了。</p>
+<p>Flameshot 没有全局快捷键，可以去 设置 里设置快捷键。这些教程可以到网上查。</p>
+<h3 id="安装多线程下载器">安装多线程下载器</h3>
+<p>axel 是优秀的多线程下载工具——命令行。如果你习惯使用命令行下载， axel 绝不能被错过；如果你不想使用命令行，那就下载 XDM ：</p>
+<pre class="shell"><code>sudo pacman -S axel
+# 或者
+sudo pacman -S xdm</code></pre>
+<p>axel 的使用：</p>
+<pre class="shell"><code>axel -n 15 address</code></pre>
+<p>其中<code>-n</code>后面紧跟的是连接数，理论上连接数越多越好，但是不建议太高。<code>addrss</code>是下载地址。</p>
+<p>XDM 的使用：</p>
+<p>XDM 和 NDM 、 IDM 一样，都可以嵌入浏览器，然后自己嗅探下载的东西。</p>
+<h3 id="安装邮件客户端雷鸟thunderbird">安装邮件客户端雷鸟(Thunderbird)</h3>
+<p>如果使用邮件客户端，建议使用雷鸟，毕竟它还是很优秀的。</p>
+<pre class="shell"><code>sudo pacman -S thunderbird</code></pre>
+<p>安装完雷鸟之后，还可以在它的插件中安装 Markdown Here 插件，实现 Markdown 写邮件。</p>
+<h3 id="安装virtualbox虚拟机">安装virtualBox虚拟机</h3>
+<p>首先查看你的内核版本：</p>
+<pre class="shell"><code>uname -r</code></pre>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051257678.png" alt="内核版本" />
+<figcaption aria-hidden="true">内核版本</figcaption>
+</figure>
+<p>然后选取和自己内核版本一样的虚拟机，我这里的内核是 15 ，所以选择<code>6</code>。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051258261.png" alt="安装指定版本虚拟机" />
+<figcaption aria-hidden="true">安装指定版本虚拟机</figcaption>
+</figure>
+<h3 id="安装视频播放器vlc">安装视频播放器VLC</h3>
+<p>VLC 就像 Windows 下的 PotPlayer ，所以建议安装。</p>
+<pre class="shell"><code>sudo pacman -S vlc</code></pre>
+<h3 id="安装-markdown-编辑器选择性">安装 Markdown 编辑器(选择性)</h3>
+<pre class="shell"><code>sudo pacman -S zettlr</code></pre>
+<h3 id="安装vim选择性">安装vim(选择性)</h3>
+<p>Linux 下，谁人不知 VIM 编辑器？</p>
+<pre class="shell"><code>sudo pacman -S vim</code></pre>
+<h3 id="安装中文输入法">安装中文输入法</h3>
+<p>输入以下命令后，直接回车，默认选中所有的输入设置。</p>
+<pre class="shell"><code>sudo pacman -S fcitx5-im fcitx5-chinese-addons</code></pre>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051336705.png" alt="安装中文输入法" />
+<figcaption aria-hidden="true">安装中文输入法</figcaption>
+</figure>
+<p>安装完毕，开始配置中文输入法。输入</p>
+<pre class="shell"><code>sudo vim /etc/environment</code></pre>
+<p>回车，按住<kbd>Shift</kbd>+<kbd>g</kbd>跳到文件末尾。按下<kbd>o</kbd>在末尾添加以下配置</p>
+<pre class="shell"><code>INPUT_METHOD=&quot;fcitx&quot;
+GTK_IM_MODULE=&quot;fcitx&quot;
+QT_IM_MODULE=&quot;fcitx&quot;
+XMODIFIERS=&quot;@im=fcitx&quot;</code></pre>
+<p>然后按<kbd>Esc</kbd>键，输入</p>
+<pre class="shell"><code>:wq</code></pre>
+<p>回车，保存退出VIM。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203162212673.png" alt="保存退出VIM" />
+<figcaption aria-hidden="true">保存退出VIM</figcaption>
+</figure>
+<p>输入<code>reboot</code>重启系统。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051318337.png" alt="重启" />
+<figcaption aria-hidden="true">重启</figcaption>
+</figure>
+<p>重启之后，我们可以看到右上角多出一个输入法配置。点击它进行配置。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051339358.png" alt="输入法" />
+<figcaption aria-hidden="true">输入法</figcaption>
+</figure>
+<p>切换中文和英文输入法的快捷键是<kbd>Shift</kbd>或者<kbd>ctrl</kbd>+<kbd>space</kbd>。当然也可以改。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051340640.png" alt="尝试使用中文输入法" />
+<figcaption aria-hidden="true">尝试使用中文输入法</figcaption>
+</figure>
+<h3 id="安装其他应用">安装其他应用</h3>
+<pre class="shell"><code># Steam
+sudo pacman -S steam
+# peek GIF制作
+sudo pacman -S peek</code></pre>
+<h2 id="安装aur应用">安装AUR应用</h2>
+<h3 id="安装yay">安装yay</h3>
+<p>yay 是 Manjaro 一个非官方的包管理器，使用方法和 pacman 一样，它们的区别是 pacman 是官方的产品。前面提到了， Manjaro 拥有强大的社区支持。官方的软件虽然安全，但是毕竟能力有限。社区就发展出一个自己的软件源 AUR(Arch User Repository，Arch用户仓库) <a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>。 yay 就是从 AUR 安装软件的工具。</p>
+<pre class="shell"><code>sudo pacman -S yay base-devel</code></pre>
+<p>安装完 yay 之后，由于我们下载的软件可能会在 GitGub 上(例如后面的 WPS 的配件)，所以配置一下 GitGub 的 DNS ，毕竟国内上网不容易。</p>
+<p>输入</p>
+<pre class="shell"><code>sudo vim /etc/hosts</code></pre>
+<p>回车，按住<kbd>Shift</kbd>+<kbd>g</kbd>跳到文件末尾。按下<kbd>o</kbd>在末尾添加以下配置</p>
+<pre class="shell"><code>140.82.114.4 github.com
+199.232.69.194 github.global.ssl.fastly.net</code></pre>
+<p>然后按<kbd>Esc</kbd>键，输入</p>
+<pre class="shell"><code>:wq</code></pre>
+<p>回车，保存退出VIM。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051354253.png" alt="设置DNS" />
+<figcaption aria-hidden="true">设置DNS</figcaption>
+</figure>
+<h3 id="安装qq">安装QQ</h3>
+<p>QQ 原生的 Linux 版太古老，看起来像是上古时期的东西，所以我们安装国产系统 Deepin 基于 WINE 的 TIM ，安装的时候可以选择仓库或者直接回车：</p>
+<pre class="shell"><code>yay -S deepin-wine-qq
+# 或者
+yay -S deepin-wine-tim</code></pre>
+<p>遇到对比，可以直接选择不显示( N ):</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051230824.png" alt="选择N" />
+<figcaption aria-hidden="true">选择N</figcaption>
+</figure>
+<p>下载完成之后启动并配置：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051240756.png" alt="TIM安装" />
+<figcaption aria-hidden="true">TIM安装</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051241358.png" alt="TIM登陆" />
+<figcaption aria-hidden="true">TIM登陆</figcaption>
+</figure>
+<h3 id="安装微信">安装微信</h3>
+<pre class="shell"><code>yay -S deepin-wine-wechat</code></pre>
+<p>安装微信和 TIM 差不多。由于基于 WINE ，这些应用的体验和在 Windows 上没多大区别。</p>
+<h3 id="安装wps">安装WPS</h3>
+<p>办公软件我还是习惯 WPS 。 WPS for Linux 还没有广告。</p>
+<pre class="shell"><code>yay -S wps-office wps-office-mui-zh-cn ttf-wps-fonts</code></pre>
+<h3 id="安装typora">安装typora</h3>
+<p>正常情况下，使用 yay 是没有办法安装 Typora 的。如果你安装成功了，那就跳过这步；否则，请继续往下阅读。</p>
+<p>请确保你已经安装了 debtap 。</p>
+<pre class="shell"><code># debtap格式软件转换器
+yay -S debtap</code></pre>
+<p>下载 Typora <a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>。</p>
+<p>下载完成之后，我们使用<code>ls</code>查看当下目录的软件：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051422846.png" alt="查看typora" />
+<figcaption aria-hidden="true">查看typora</figcaption>
+</figure>
+<p>输入</p>
+<pre class="shell"><code>sudo debtap -u
+sudo debtap -q *.deb</code></pre>
+<p>这里我们使用匹配模式，使用<code>*</code>代替了<code>typora</code>。<code>-u</code>是更新 debtap ，<code>-q</code>是静默模式。如果不出意外，你的目录下会出现一个压缩包：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051432479.png" alt="重建之后的压缩包" />
+<figcaption aria-hidden="true">重建之后的压缩包</figcaption>
+</figure>
+<p>输入</p>
+<pre class="shell"><code>sudo pacman -U *zst</code></pre>
+<p>安装 typora 。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051434525.png" alt="安装完成" />
+<figcaption aria-hidden="true">安装完成</figcaption>
+</figure>
+<h3 id="安装坚果云">安装坚果云</h3>
+<pre class="shell"><code>yay -S nautilus-nutstore</code></pre>
+<p>其中选择<code>nutstore-experimental</code></p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051445504.png" alt="坚果云" />
+<figcaption aria-hidden="true">坚果云</figcaption>
+</figure>
+<h3 id="安装其他软件">安装其他软件</h3>
+<pre class="shell"><code># 网易云音乐
+yay -S netease-cloud-music
+# vscode 文本编辑器，编程使用，选择性
+yay -S visual-studio-code-bin
+# 谷歌浏览器，随意
+yay -S google-chrome
+# zotero文献管理器
+yay -S zotero
+# 百度网盘 安装百度网盘之前先使用 sudo pacman -S patch
+yay -S baidunetdisk-bin
+# 安装picgo
+yay -S picgo-appimage
+# 腾讯会议，如果下载不了，建议按照Typora的方式，到官网下载deb格式之后转化安装
+yay -S wemeet</code></pre>
+<p>至此，我们所有的需要的软件都安装完了。</p>
+<hr />
+<h1 id="美化桌面">美化桌面</h1>
+<p>先看一下我的主题</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051526958.png" alt="亮色" />
+<figcaption aria-hidden="true">亮色</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051525247.png" alt="暗色" />
+<figcaption aria-hidden="true">暗色</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051526518.png" alt="图标" />
+<figcaption aria-hidden="true">图标</figcaption>
+</figure>
+<p>首先，在自己家目录下创建文件夹<code>.themes</code>和<code>.icons</code></p>
+<pre class="shell"><code>mkdir .themes
+mkdir .icons</code></pre>
+<p>安装主题有两种方法</p>
+<p>方法一、自己下载</p>
+<ol type="1">
+<li>首先下载 WhiteSur Gtk Theme <a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>主题， McMojave-circle <a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a>图标， macOS Big Sur <a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a>光标</li>
+<li>把主题挪到<code>.themes</code>，图标和光标挪到<code>.icons</code></li>
+</ol>
+<p>方法二、使用我提供的压缩文件</p>
+<ol type="1">
+<li><p>登陆 ftp</p>
+<pre class="shell"><code>ftp 101.200.84.36</code></pre></li>
+<li><p>用户名是<code>ftp</code>，没有密码直接回车。然后下载我提供的压缩包：</p>
+<pre class="shell"><code>get themes.tar.gz
+get icons.tar.gz</code></pre></li>
+<li><p>解压缩</p>
+<pre class="shell"><code>tar zxf themes.tar.gz -C ~/.themes
+tar zxf icons.tar.gz -C ~/.icons</code></pre></li>
+</ol>
+<p>然后结束准备，开始安装。</p>
+<p>查看自己的 Manjaro 是否有 gome-tweaks (图标显示为 tweaks 或者 优化 )，如果没有就下载：</p>
+<pre class="shell"><code>sudo pacman -S gnome-tweaks</code></pre>
+<p>打开软件，按下面配置：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051614226.png" alt="tweaks配置" />
+<figcaption aria-hidden="true">tweaks配置</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203051615629.png" alt="tweaks配置" />
+<figcaption aria-hidden="true">tweaks配置</figcaption>
+</figure>
+<p>如果使用 firefox 浏览器，安装 firefox 主题</p>
+<pre class="shell"><code>cd ~/.themes/WhiteSur-gtk-theme/
+./tweaks.sh -f</code></pre>
+<p>完结！！</p>
+<hr />
+<h2 id="后语">后语</h2>
+<p>Manjaro 作为我的主力系统已经有一段时间了，感觉并非得使用 Windows 。通过一些烈的美化之后，其实 Manjaro Gnome 还是很好看的。虽然与 Manjaro KDE 的高度定制性相比有点小巫见大巫，但是我喜欢的本来就是它的简洁。</p>
+<p>使用这些软件也并非一帆风顺，例如我的电脑及使用不了 Flameshot ，可能因为分辨率太高导致字体怎么调都怪怪的等等，但是最终都克服了这些问题。我的电脑没有安装QQ或者微信，因为我感觉自己用不上它们。</p>
+<p>腾讯会议不能使用 聊天 ，也看不到 弹幕 。</p>
+<hr />
+<h1 id="相关网站">相关网站</h1>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"><p>https://aur.archlinux.org/<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"><p>https://www.123pan.com/s/gqA9-X7YB<a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn3"><p>https://www.gnome-look.org/p/1403328<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn4"><p>https://www.pling.com/s/Gnome/p/1305429<a href="#fnref4" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn5"><p>https://github.com/ful1e5/apple_cursor<a href="#fnref5" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+</div>
+
+  <nav class="float-nav" aria-label="快捷导航">
+  <button type="button" class="fn-btn" id="fn-list" title="返回列表" aria-label="返回列表">
+    
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+       <line x1="8" y1="6" x2="21" y2="6"/>
+       <line x1="8" y1="12" x2="21" y2="12"/>
+       <line x1="8" y1="18" x2="21" y2="18"/>
+       <circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>
+    </svg>
+  </button>
+  <button type="button" class="fn-btn" id="fn-top" title="回到顶部" aria-label="回到顶部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 15 12 9 18 15"/>
+        </svg>
+      </button>
+      <button type="button" class="fn-btn" id="fn-bottom" title="回到底部" aria-label="回到底部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+    </nav>
+
+  <nav class="post-nav">
+    
+      <a class="prev" href="/posts/manjaro-windows11%e5%8f%8c%e7%b3%bb%e7%bb%9f%e5%ae%89%e8%a3%85/"><span class="label">← 上一篇</span><span class="title">Manjaro &#43; Windows11双系统安装</span></a>
+    
+    
+      <a class="next" href="/posts/manjaro%e5%8f%8c%e7%b3%bb%e7%bb%9f%e5%bc%95%e5%af%bc%e4%bf%ae%e5%a4%8d/"><span class="label">下一篇 →</span><span class="title">Manjaro 双系统引导修复</span></a>
+    
+  </nav>
+</article>
+
+<aside id="toc-panel" class="toc-panel" aria-hidden="true">
+  <button id="toc-toggle" class="toc-toggle" title="目录">目录</button>
+  <nav class="toc-body"></nav>
+</aside>
+
+
+</main>
+<footer class="site-footer">
+  <span>© chunshuyumao</span>
+  <a href="/rss.xml">RSS</a>
+</footer>
+<script src="/js/theme.js"></script>
+<script src="/js/code-copy.js"></script>
+<script src="/js/toc.js"></script>
+<script src="/js/float-nav.js"></script>
+
+</body>
+</html>

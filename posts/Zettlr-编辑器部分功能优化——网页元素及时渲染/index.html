@@ -1,0 +1,176 @@
+
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zettlr 编辑器部分功能优化——网页元素及时渲染 · 椿树与猫</title>
+
+<link rel="canonical" href="https://chunshuyumao.github.io/posts/Zettlr-%e7%bc%96%e8%be%91%e5%99%a8%e9%83%a8%e5%88%86%e5%8a%9f%e8%83%bd%e4%bc%98%e5%8c%96%e2%80%94%e2%80%94%e7%bd%91%e9%a1%b5%e5%85%83%e7%b4%a0%e5%8f%8a%e6%97%b6%e6%b8%b2%e6%9f%93/">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/highlight.css">
+<link rel="alternate" type="application/rss+xml" href="/rss.xml">
+<script>
+(function(){var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark';})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">椿树与猫</a>
+  <nav>
+    <a href="/archives/">归档</a>
+    <a href="/tags/">标签</a>
+    <a href="/search/">搜索</a>
+    <button id="theme-toggle" title="切换主题">◐</button>
+  </nav>
+</header>
+<main>
+
+  
+<article class="post">
+  <h1>Zettlr 编辑器部分功能优化——网页元素及时渲染</h1>
+  <div class="meta">
+    <time datetime="2022-05-12">2022年5月12日</time>
+    · <a class="tag" href="/tags/Zettlr/">Zettlr</a> 
+  </div>
+
+  <details class="toc-mobile">
+    <summary>目录</summary>
+    <nav class="toc-body"></nav>
+  </details>
+
+  <div class="prose"><h1 id="前言">前言</h1>
+<p><ruby>Zettlr<rt>/ˈsetlər/</rt></ruby> 服务的是写作者和科研工作者，这类受众通常不会使用花里胡哨的东西，所以 <a href="https://zettlr.com" title="Zettlr">Zettlr</a> 减少了很多方面的扩展。举个例子，在 Zettlr 中使用 <ruby>HTML（超文本标记语言）<rt>HyperText Markup Language</rt></ruby>的标签不会得到渲染，你输入 <code>&lt;button&gt;这是一个按钮&lt;/button&gt;</code> ，它会原样输出。</p>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/12/202205122125084.png" title="原生 Zettlr" alt="原生 Zettlr" />
+<figcaption aria-hidden="true">原生 Zettlr</figcaption>
+</figure>
+<p>写博客的时候时不时会使用到英文简写（一般不大适合使用中文），这时候我会给英文简写做个备注，比如把简写的原文写下。按理来说，原文应该使用括号写出，但是英文原文太长会影响排版，因此我会选择使用 <code>&lt;ruby&gt;</code> 标签把原文写在简写和中文的上方，减少页面占用。这种时候 Zettlr 不渲染就会显得比较难看。</p>
+<p>因此很早之前我就考虑修改 Zettlr，自己渲染网页元素。可惜，我没接触过 <a href="https://www.electronjs.org/" title="Electron">Electron</a> 开发，不了解这种应用的基本运行框架，而 Zettlr 就是用 Electron 开发的。</p>
+<p>前一阵子对 Zettlr 的部分功能进行了优化，感觉自己可以再试试，搞不好可以实现自己很久以来的想法。于是今天下午花了点时候，大概摸清 Zettlr 渲染的部分代码，然后就直接动手，想不到还真的让我这只瞎猫碰到了死耗子！</p>
+<p>修改代码之后，现在自己编译的 Zettlr 已经可以渲染网页标签——还可以自定义标签，当然是在<ruby>资源管理<rt>Asset Manager</rt></ruby>中配置自定义的 <ruby>CSS（层叠样式表）<rt>Cascading Style Sheets</rt></ruby>。</p>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/12/202205122138784.png" title="改造后的 Zettlr" alt="改造后的 Zettlr" />
+<figcaption aria-hidden="true">改造后的 Zettlr</figcaption>
+</figure>
+<h1 id="修改">修改</h1>
+<p>和上次的一样准备 Zettlr 源码，建议直接使用上一次的，免得还得把之前的修改放进来。要修改的文件位置在 Zettlr 源码根目录下的</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">source/common/modules/markdown-editor/hooks/render-elements.ts</span></span></code></pre></div>
+<p>使用你习惯的编辑器打开这个 TypeScripts 文件。</p>
+<p>首先在开头从 <code>can-render-element</code> 文件引入 <code>canRenderElement</code> 函数。</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">import</span> canRenderElement from <span class="st">&#39;../plugins/util/can-render-element&#39;</span></span></code></pre></div>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/12/202205122141485.png" title="引入需要的函数" alt="引入需要的函数" />
+<figcaption aria-hidden="true">引入需要的函数</figcaption>
+</figure>
+<p>接下来在 <code>renderElements</code> 函数的最后调用 <code>renderElems</code> 函数，函数是我们要写的，所以不用担心。</p>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/12/202205122144351.png" title="调用添加的渲染" alt="调用添加的渲染" />
+<figcaption aria-hidden="true">调用添加的渲染</figcaption>
+</figure>
+<p>在 <code>renderElememts</code> 上方写一个函数，叫做 <code>renderElems</code> 。</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">//</span> 这是我们的函数</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span><span class="fu"> renderElems</span> <span class="kw">(</span><span class="ex">cm:</span> CodeMirror.Editor<span class="kw">)</span><span class="bu">:</span> void {</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="ex">//</span> 获取视图，里面包含编辑器的原始文本</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="ex">const</span> viewport = cm.getViewport<span class="er">(</span><span class="kw">)</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="ex">//</span> 按行读取文本</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="kw">(</span><span class="bu">let</span> <span class="va">i</span> <span class="op">=</span> <span class="va">viewport</span>.from<span class="kw">;</span> <span class="ex">i</span> <span class="op">&lt;</span> viewport.to<span class="kw">;</span> <span class="ex">i++</span><span class="kw">)</span> <span class="kw">{</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="ex">//</span> 无关的内容不用渲染</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">(</span><span class="ex">cm.getModeAt</span><span class="er">(</span><span class="kw">{</span> <span class="st">&#39;line&#39;</span><span class="ex">:</span> i, <span class="st">&#39;ch&#39;</span>: 0 }<span class="er">)</span><span class="ex">.name</span> !== <span class="st">&#39;markdown-zkn&#39;</span><span class="er">)</span> <span class="cf">continue</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="ex">const</span> line = cm.getLine<span class="er">(</span><span class="ex">i</span><span class="kw">)</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="ex">//</span> 正则表达式获取标签名和内容</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span><span class="kw">(</span><span class="ex">const</span> match of line.matchAll<span class="er">(</span><span class="ex">/</span><span class="op">&lt;</span><span class="dt">\b</span><span class="er">(</span><span class="ex">[^</span><span class="op">&gt;</span>]+<span class="kw">)</span><span class="op">&gt;(</span><span class="bu">.</span><span class="pp">*?</span><span class="op">)&lt;</span><span class="dt">\/\1\b</span><span class="op">&gt;</span>/g<span class="kw">))</span> <span class="kw">{</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>      <span class="ex">const</span> curFrom = { <span class="st">&#39;line&#39;</span>: i, <span class="st">&#39;ch&#39;</span>: match.index as number }</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>      <span class="ex">const</span> curTo = { <span class="st">&#39;line&#39;</span>: i, <span class="st">&#39;ch&#39;</span>: match.index as number + match<span class="pp">[</span><span class="ss">0</span><span class="pp">]</span>.length }</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>     <span class="ex">//</span> 判断是否该渲染。这里需要注意不能落下，因为当你的鼠标靠近标签的时候不该渲染</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>     <span class="cf">if</span> <span class="kw">(</span><span class="ex">!canRenderElement</span><span class="er">(</span><span class="ex">cm,</span> curFrom, { line: curTo.line, ch: curTo.ch + 1 }<span class="kw">))</span> <span class="kw">{</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>       <span class="cf">continue</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>     <span class="kw">}</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>      <span class="ex">//</span> 通过标签名创造一个标签</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>      <span class="ex">const</span> tag = document.createElement<span class="er">(</span><span class="va">match</span><span class="op">[</span><span class="dv">1</span><span class="op">]</span><span class="kw">)</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>      <span class="ex">tag.innerHTML</span> = match<span class="pp">[</span><span class="ss">2</span><span class="pp">]</span><span class="kw">;</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>      <span class="ex">//</span> 这个用于用于标记标签元素是否该被渲染</span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>      <span class="ex">const</span> marker = cm.markText<span class="er">(</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>        <span class="ex">curFrom,</span> curTo, {</span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>          <span class="st">&#39;clearOnEnter&#39;</span><span class="ex">:</span> true,</span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>          <span class="st">&#39;replacedWith&#39;</span><span class="ex">:</span> tag,</span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>          <span class="st">&#39;inclusiveLeft&#39;</span><span class="ex">:</span> false,</span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>          <span class="st">&#39;inclusiveRight&#39;</span><span class="ex">:</span> false</span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>         <span class="er">}</span><span class="kw">)</span></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>      <span class="ex">//</span> 因为已经渲染了标签，所以广播编辑器修改元素所占的位置</span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>      <span class="fu">marker.changed()</span> <span class="ex">//</span> Notify CodeMirror of the potentially updated size</span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a> </span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>      <span class="ex">//</span> 如果鼠标点击，或者光标靠近标签，就清除渲染的标签，回归原来的状态</span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>      <span class="ex">tag.onclick</span> = <span class="er">(</span><span class="ex">e</span><span class="kw">)</span> <span class="ex">=</span><span class="op">&gt;</span> {</span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>        <span class="fu">marker.clear()</span></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>        <span class="ex">cm.setCursor</span><span class="er">(</span><span class="ex">cm.coordsChar</span><span class="er">(</span><span class="kw">{</span> <span class="ex">left:</span> e.clientX, top: e.clientY }<span class="er">))</span></span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>        <span class="fu">cm.focus()</span></span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>       <span class="kw">}</span></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>     <span class="er">}</span></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>  <span class="er">}</span></span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a><span class="er">}</span></span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a><span class="co"># 下面是原有的 renderElements 函数</span></span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span><span class="fu"> renderElements</span> <span class="kw">(</span><span class="ex">cm:</span> CodeMirror.Editor<span class="kw">)</span><span class="bu">:</span> void {</span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a><span class="ex">...</span></span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a><span class="er">}</span></span></code></pre></div>
+<p>现在只需要重新编译就可以实现网页标签的渲染了，上一篇博客介绍过怎么编译。</p>
+<h1 id="后语">后语</h1>
+<p>修改完 Zettlr 之后，我如愿彻底离开 Typora 了。不过说来，Typora 在 Manjaro 居然有 200M 以上，远比 Zettlr（112M）大。</p>
+</div>
+
+  <nav class="float-nav" aria-label="快捷导航">
+  <button type="button" class="fn-btn" id="fn-list" title="返回列表" aria-label="返回列表">
+    
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+       <line x1="8" y1="6" x2="21" y2="6"/>
+       <line x1="8" y1="12" x2="21" y2="12"/>
+       <line x1="8" y1="18" x2="21" y2="18"/>
+       <circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>
+    </svg>
+  </button>
+  <button type="button" class="fn-btn" id="fn-top" title="回到顶部" aria-label="回到顶部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 15 12 9 18 15"/>
+        </svg>
+      </button>
+      <button type="button" class="fn-btn" id="fn-bottom" title="回到底部" aria-label="回到底部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+    </nav>
+
+  <nav class="post-nav">
+    
+      <a class="prev" href="/posts/Zettlr-%e7%bc%96%e8%be%91%e5%99%a8%e9%83%a8%e5%88%86%e5%8a%9f%e8%83%bd%e4%bc%98%e5%8c%96/"><span class="label">← 上一篇</span><span class="title">Zettlr 编辑器部分功能优化</span></a>
+    
+    
+      <a class="next" href="/posts/%e4%b8%ba%e4%bb%80%e4%b9%88%e8%a6%81%e6%8d%89%e5%bc%84ta/"><span class="label">下一篇 →</span><span class="title">为什么要捉弄ta...</span></a>
+    
+  </nav>
+</article>
+
+<aside id="toc-panel" class="toc-panel" aria-hidden="true">
+  <button id="toc-toggle" class="toc-toggle" title="目录">目录</button>
+  <nav class="toc-body"></nav>
+</aside>
+
+
+</main>
+<footer class="site-footer">
+  <span>© chunshuyumao</span>
+  <a href="/rss.xml">RSS</a>
+</footer>
+<script src="/js/theme.js"></script>
+<script src="/js/code-copy.js"></script>
+<script src="/js/toc.js"></script>
+<script src="/js/float-nav.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>linux逻辑卷 · 椿树与猫</title>
+
+<link rel="canonical" href="https://chunshuyumao.github.io/posts/linux%e9%80%bb%e8%be%91%e5%8d%b7/">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/highlight.css">
+<link rel="alternate" type="application/rss+xml" href="/rss.xml">
+<script>
+(function(){var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark';})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">椿树与猫</a>
+  <nav>
+    <a href="/archives/">归档</a>
+    <a href="/tags/">标签</a>
+    <a href="/search/">搜索</a>
+    <button id="theme-toggle" title="切换主题">◐</button>
+  </nav>
+</header>
+<main>
+
+  
+<article class="post">
+  <h1>linux逻辑卷</h1>
+  <div class="meta">
+    <time datetime="2022-03-14">2022年3月14日</time>
+    · <a class="tag" href="/tags/%e9%80%bb%e8%be%91%e5%8d%b7/">逻辑卷</a> <a class="tag" href="/tags/LVM/">LVM</a> 
+  </div>
+
+  <details class="toc-mobile">
+    <summary>目录</summary>
+    <nav class="toc-body"></nav>
+  </details>
+
+  <div class="prose"><h1 id="逻辑卷logical-volumn-memory">1. 逻辑卷(Logical Volumn Memory)</h1>
+<p>#todo</p>
+<h1 id="创建逻辑卷">2. 创建逻辑卷</h1>
+<p>使用 <code>fdisk -l</code> 查看自己想要硬盘</p>
+<p>我的虚拟机准备了 4 块硬盘，每一块都是 8 G —— 硬盘空间没有要求一定相同。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203142154199.png" alt="准备的硬盘" />
+<figcaption aria-hidden="true">准备的硬盘</figcaption>
+</figure>
+<p>首先创建<ruby>物理卷<rt>Physical Volume</rt></ruby></p>
+<pre class="shell"><code>pvcreate /dev/sdb /dev/sdc /dev/sdd /dev/sde</code></pre>
+<blockquote>
+<p>上述命令也可以写成 <code>pvcreate /dev/sd{b,c,d,e}</code></p>
+<p>如果你的 Linux 提示没有 pvcreate 命令的话，先下载 lvm2 软件。Arch 系 Linux 使用 <code>pacman -S lvm2</code> 进行安装。</p>
+</blockquote>
+<p>不出意外的话，你的创建<ruby>物理卷<rt>Physical Volume</rt></ruby>之后会提示</p>
+<pre class="shell"><code>  Physical volume &quot;/dev/sdb&quot; successfully created.
+  Physical volume &quot;/dev/sdc&quot; successfully created.
+  Physical volume &quot;/dev/sdd&quot; successfully created.
+  Physical volume &quot;/dev/sde&quot; successfully created.</code></pre>
+<p>使用 <code>pvs</code> 进行查看是否创建成功。</p>
+<pre class="shell"><code># pvs
+  PV         VG Fmt  Attr PSize PFree
+  /dev/sdb      lvm2 ---  8.00g 8.00g
+  /dev/sdc      lvm2 ---  8.00g 8.00g
+  /dev/sdd      lvm2 ---  8.00g 8.00g
+  /dev/sde      lvm2 ---  8.00g 8.00g</code></pre>
+<p><ruby>物理卷<rt>Physical Volume</rt></ruby>是不能直接使用的，我们需要在其上再抽象一层<ruby>卷组<rt>Volume Group</rt></ruby>。</p>
+<pre class="shell"><code>vgcreate extraVG /dev/sdb /dev/sdc</code></pre>
+<p>其中 <code>extraVG</code> 是新的卷组名，随便给它一个名字；<code>/dev/sdb</code>等，是想要用于创建卷组的硬盘。这是再次查看<ruby>物理卷<rt>Physical Volume</rt></ruby>就可以看到卷组了</p>
+<pre class="shell"><code>  # pvs
+    PV         VG      Fmt  Attr PSize  PFree 
+    /dev/sdb   extraVG lvm2 a--  &lt;8.00g &lt;8.00g
+    /dev/sdc   extraVG lvm2 a--  &lt;8.00g &lt;8.00g
+    /dev/sdd           lvm2 ---   8.00g  8.00g
+    /dev/sde           lvm2 ---   8.00g  8.00g</code></pre>
+<p>使用 <code>vgs</code> 查看<ruby>卷组<rt>Volume Group</rt></ruby>：</p>
+<pre class="shell"><code># vgs
+  VG      #PV #LV #SN Attr   VSize  VFree 
+  extraVG   2   0   0 wz--n- 15.99g 15.99g</code></pre>
+<p>可以看到，使用 <code>vgs</code>显示 <code>extraVG</code> 有两个<ruby>物理卷<rt>Physical Volume</rt></ruby>，没有<ruby>逻辑卷<rt>Logical Volume</rt></ruby>。现在我们要创建一个<ruby>逻辑卷<rt>Logical Volume</rt></ruby>。</p>
+<pre class="shell"><code>lvcreate -L 12G -n extraLV extraVG</code></pre>
+<blockquote>
+<p><code>-L</code> 表示<ruby>逻辑卷<rt>Logical Volume</rt></ruby>大小， <code>-n</code> 表示<ruby>逻辑卷<rt>Logical Volume</rt></ruby>名字，最后一个参数是使用哪个<ruby>物理卷<rt>Physical Volume</rt></ruby>创建<ruby>逻辑卷<rt>Logical Volume</rt></ruby></p>
+</blockquote>
+<p>使用 <code>lvs</code> 查看<ruby>逻辑卷<rt>Logical Volume</rt></ruby>。</p>
+<h1 id="挂载逻辑卷">3. 挂载逻辑卷</h1>
+<p>创建一个目录 <code>mkdir /mnt/extraDir</code>，然后挂载</p>
+</div>
+
+  <nav class="float-nav" aria-label="快捷导航">
+  <button type="button" class="fn-btn" id="fn-list" title="返回列表" aria-label="返回列表">
+    
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+       <line x1="8" y1="6" x2="21" y2="6"/>
+       <line x1="8" y1="12" x2="21" y2="12"/>
+       <line x1="8" y1="18" x2="21" y2="18"/>
+       <circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>
+    </svg>
+  </button>
+  <button type="button" class="fn-btn" id="fn-top" title="回到顶部" aria-label="回到顶部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 15 12 9 18 15"/>
+        </svg>
+      </button>
+      <button type="button" class="fn-btn" id="fn-bottom" title="回到底部" aria-label="回到底部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+    </nav>
+
+  <nav class="post-nav">
+    
+      <a class="prev" href="/posts/FTP%e6%9c%8d%e5%8a%a1%e8%bf%9b%e9%98%b6/"><span class="label">← 上一篇</span><span class="title">FTP服务进阶</span></a>
+    
+    
+      <a class="next" href="/posts/Zotero%e6%96%87%e7%8c%ae%e7%ae%a1%e7%90%86%e6%8f%92%e4%bb%b6%e5%ae%89%e8%a3%85/"><span class="label">下一篇 →</span><span class="title">Zotero文献管理插件安装</span></a>
+    
+  </nav>
+</article>
+
+<aside id="toc-panel" class="toc-panel" aria-hidden="true">
+  <button id="toc-toggle" class="toc-toggle" title="目录">目录</button>
+  <nav class="toc-body"></nav>
+</aside>
+
+
+</main>
+<footer class="site-footer">
+  <span>© chunshuyumao</span>
+  <a href="/rss.xml">RSS</a>
+</footer>
+<script src="/js/theme.js"></script>
+<script src="/js/code-copy.js"></script>
+<script src="/js/toc.js"></script>
+<script src="/js/float-nav.js"></script>
+
+</body>
+</html>

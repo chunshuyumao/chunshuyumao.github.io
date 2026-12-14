@@ -1,0 +1,238 @@
+
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typora&#43;PicGo写作平台的搭建 · 椿树与猫</title>
+
+<link rel="canonical" href="https://chunshuyumao.github.io/posts/typora%e4%b8%8epicgo%e5%86%99%e4%bd%9c%e5%b9%b3%e5%8f%b0%e7%9a%84%e6%90%ad%e5%bb%ba/">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/highlight.css">
+<link rel="alternate" type="application/rss+xml" href="/rss.xml">
+<script>
+(function(){var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark';})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">椿树与猫</a>
+  <nav>
+    <a href="/archives/">归档</a>
+    <a href="/tags/">标签</a>
+    <a href="/search/">搜索</a>
+    <button id="theme-toggle" title="切换主题">◐</button>
+  </nav>
+</header>
+<main>
+
+  
+<article class="post">
+  <h1>Typora&#43;PicGo写作平台的搭建</h1>
+  <div class="meta">
+    <time datetime="2022-01-03">2022年1月3日</time>
+    · <a class="tag" href="/tags/%e5%9b%be%e5%ba%8a/">图床</a> <a class="tag" href="/tags/Markdown/">Markdown</a> 
+  </div>
+
+  <details class="toc-mobile">
+    <summary>目录</summary>
+    <nav class="toc-body"></nav>
+  </details>
+
+  <div class="prose"><blockquote>
+<p>前前言：</p>
+<p>2022 年 03 月 24 日</p>
+<p>这天我的 Gitee 图床被屏蔽了，所以后面的这些教程，把它看作 GitHub 就行了。如果真个想使用 Gitee ，建议自己的图片做个备份，经常换仓库。不然要死直接全死。这里也要说明一下，写了封邮件之后，16 个小时左右仓库就解封了。不过解封归解封， Gitee 再见！</p>
+<p>子曰：资本家的羊毛不可薅。</p>
+</blockquote>
+<h1 id="前言">前言</h1>
+<p>Typora 是优秀的本地写作软件，但是我们的文章可能不仅仅是保留在本地。有些时候我们会进行数据迁移，例如换一台电脑，或者发表到网上，我们会希望自己的图片只有一份，因为这样迁移的麻烦少了一个。图床是解决图片问题的最好方式。</p>
+<blockquote>
+<p>所谓 图床 ，就是把你的图片放到一个固定的地方(常指网络)，然后通过连接访问，这样要使用图片的时候，只需要知道图片的链接就行，不需要再保留一份。在 Markdown 写作中我们知道，使用图片的方式是<code>[图注](链接)</code>。因此，当用 Markdown 进行写作的时候，我建议配合图床使用——把图片保留在网络上而不是本地。</p>
+</blockquote>
+<p>现在可选的的图床很多，免费的、不免费的、国内的、国外的，但稳定的、普适的图床却很少。我用过的有 sm.ms 图床和 Gitee 。鉴于例如公众号这类平台有屏蔽外链的风险，我选择长期使用 Gitee 作为图床。 Gitee 是国内最大的代码托管平台，内部提供仓库 2g (2021年)。这存储空间够用了。当然， GitHub 也可以作为选择，但是访问可能慢一点，而且空间也少一点。</p>
+<p>闲话少叙，准备好工具：</p>
+<ul>
+<li>Gitee <a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>账号</li>
+<li>Typora <a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>编辑器，Markdown 写作</li>
+<li>GicGo <a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>图床配置工具</li>
+</ul>
+<p>以上所需的工具都是免费的。</p>
+<hr />
+<h1 id="picgo准备">PicGo准备</h1>
+<p>PicGo 是开源免费的图床配置工具，我一直在用。官网的介绍很清楚，如果有不清楚的可以看官网的文档。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051328651.png" alt="下载PicGo" />
+<figcaption aria-hidden="true">下载PicGo</figcaption>
+</figure>
+<p>点击下载之后一直往下拉，找到最新版的下载软件，</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051335431.png" alt="找到最新版(就是最上面的一版)" />
+<figcaption aria-hidden="true">找到最新版(就是最上面的一版)</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051337609.png" alt="下载指定版本" />
+<figcaption aria-hidden="true">下载指定版本</figcaption>
+</figure>
+<p>下载之后就是简单的安装，安装完之后打开。</p>
+<blockquote>
+<p>注意：</p>
+<p>PicGo 打开的时候只在任务栏出现，所以去任务栏点击打开。</p>
+</blockquote>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051338760.png" alt="打开PicGo" />
+<figcaption aria-hidden="true">打开PicGo</figcaption>
+</figure>
+<p>因为 PicGo 没有内置 Gitee ，所以去插件设置查找 Gitee 的插件安装。这三种都差不多，选择第一个就像我这样。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051339134.png" alt="查找插件并下载" />
+<figcaption aria-hidden="true">查找插件并下载</figcaption>
+</figure>
+<p>插件安装的时候，系统会提示你安装 Node.js ，同意安装就行了。安装之后效果如下：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051756804.gif" alt="安装" />
+<figcaption aria-hidden="true">安装</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051755069.png" alt="安装node.js" />
+<figcaption aria-hidden="true">安装node.js</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051344742.png" alt="安装插件效果" />
+<figcaption aria-hidden="true">安装插件效果</figcaption>
+</figure>
+<p>好了， PicGo 准备好了，接下来准备白嫖 Gitee 的 2G 空间。</p>
+<hr />
+<h1 id="gitee账号">Gitee账号</h1>
+<p>以下为申请 Gitee 账号，如已有，请跳至 仓库配置 。</p>
+<h2 id="申请账号">申请账号</h2>
+<p>首先去 Gitee 官方网站，点击注册。注册使用的是邮箱，可以临时申请一个邮箱——但是必须可以接受消息，因为后面需要验证。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051319152.png" alt="官网注册" />
+<figcaption aria-hidden="true">官网注册</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051350833.png" alt="注册" />
+<figcaption aria-hidden="true">注册</figcaption>
+</figure>
+<p>注册时需要用邮箱接收验证码，完成之后，登录进入主界面，创建新仓库：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051352300.png" alt="创建仓库" />
+<figcaption aria-hidden="true">创建仓库</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051354452.png" alt="创建仓库" />
+<figcaption aria-hidden="true">创建仓库</figcaption>
+</figure>
+<p>创建完成。</p>
+<hr />
+<h2 id="仓库配置">仓库配置</h2>
+<p>为了让 PicGo 行使生杀大权，我们需要给它一个令牌( token )，大概类似于一种权限。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051359935.png" alt="打开设置" />
+<figcaption aria-hidden="true">打开设置</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051401471.png" alt="私人令牌" />
+<figcaption aria-hidden="true">私人令牌</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051401541.png" alt="生成新的令牌" />
+<figcaption aria-hidden="true">生成新的令牌</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051402140.png" alt="描述可以写上一些信息" />
+<figcaption aria-hidden="true">描述可以写上一些信息</figcaption>
+</figure>
+<p>注意，令牌生成的时候复制下来保管好，因为它只生成一次，忘了就得重新申请。这里我就不重新申请了。把令牌粘贴到 PicGo 的 Gitee 图床的 token 框。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051405605.png" alt="粘贴令牌" />
+<figcaption aria-hidden="true">粘贴令牌</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051410924.png" alt="看图写话" />
+<figcaption aria-hidden="true">看图写话</figcaption>
+</figure>
+<p>然后设置为默认图床，确定，万事大吉！！</p>
+<hr />
+<h3 id="配置typora">配置Typora</h3>
+<p>默认已经安装了 Typora 了。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051415186.png" alt="配置Typora" />
+<figcaption aria-hidden="true">配置Typora</figcaption>
+</figure>
+<p>至此，你完成了所有的配置。点击 验证图片上传选项 验证是否成功。如果出现问题，最好检查你的 PicGo 中的 repo 写对没有。</p>
+<h1 id="验证写作">验证写作</h1>
+<p>我们验证一下效果：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201031746951.gif" title="上传图片" alt="上传图片" />
+<figcaption aria-hidden="true">上传图片</figcaption>
+</figure>
+<p>完成！</p>
+<hr />
+<h1 id="后记">后记</h1>
+<p>借助图床， Markdown 式的写作更加轻松，也节约了图片管理的时间。然而需要注意的是， PicGo 上传的图片大小最好不要超过 1M ，因为这会影响加载的速度。而且有些时候，你的图片可能会被 Gitee 吞掉，原因不明，也许是版权问题。</p>
+<blockquote>
+<p>PicGo 和 Typora 的安装包提供(无需登录，直接复制链接输入提取码即可): 链接: https://www.123pan.com/s/gqA9-llYB 提取码:csym</p>
+</blockquote>
+<h1 id="相关网址">相关网址</h1>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"><p>https://Gitee.com/<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"><p>https://Typora.io/<a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn3"><p>https://PicGo.GitHub.io/PicGo-Doc/zh/<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+</div>
+
+  <nav class="float-nav" aria-label="快捷导航">
+  <button type="button" class="fn-btn" id="fn-list" title="返回列表" aria-label="返回列表">
+    
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+       <line x1="8" y1="6" x2="21" y2="6"/>
+       <line x1="8" y1="12" x2="21" y2="12"/>
+       <line x1="8" y1="18" x2="21" y2="18"/>
+       <circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>
+    </svg>
+  </button>
+  <button type="button" class="fn-btn" id="fn-top" title="回到顶部" aria-label="回到顶部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 15 12 9 18 15"/>
+        </svg>
+      </button>
+      <button type="button" class="fn-btn" id="fn-bottom" title="回到底部" aria-label="回到底部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+    </nav>
+
+  <nav class="post-nav">
+    
+      <a class="prev" href="/posts/Markdown%e4%b8%8eTypora/"><span class="label">← 上一篇</span><span class="title">Markdown与Typora</span></a>
+    
+    
+      <a class="next" href="/posts/%e6%90%ad%e5%bb%ba%e5%8d%9a%e5%ae%a2/"><span class="label">下一篇 →</span><span class="title">搭建博客</span></a>
+    
+  </nav>
+</article>
+
+<aside id="toc-panel" class="toc-panel" aria-hidden="true">
+  <button id="toc-toggle" class="toc-toggle" title="目录">目录</button>
+  <nav class="toc-body"></nav>
+</aside>
+
+
+</main>
+<footer class="site-footer">
+  <span>© chunshuyumao</span>
+  <a href="/rss.xml">RSS</a>
+</footer>
+<script src="/js/theme.js"></script>
+<script src="/js/code-copy.js"></script>
+<script src="/js/toc.js"></script>
+<script src="/js/float-nav.js"></script>
+
+</body>
+</html>

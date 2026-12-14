@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>typepad — 打字即演奏（设计动机） · 椿树与猫</title>
+
+<link rel="canonical" href="https://chunshuyumao.github.io/posts/typepad-typingasplaying-designmotivation/">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/highlight.css">
+<link rel="alternate" type="application/rss+xml" href="/rss.xml">
+<script>
+(function(){var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark';})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">椿树与猫</a>
+  <nav>
+    <a href="/archives/">归档</a>
+    <a href="/tags/">标签</a>
+    <a href="/search/">搜索</a>
+    <button id="theme-toggle" title="切换主题">◐</button>
+  </nav>
+</header>
+<main>
+
+  
+<article class="post">
+  <h1>typepad — 打字即演奏（设计动机）</h1>
+  <div class="meta">
+    <time datetime="2026-10-07">2026年10月7日</time>
+    · <a class="tag" href="/tags/%e7%bc%96%e7%a8%8b/">编程</a> <a class="tag" href="/tags/Linux/">Linux</a> 
+  </div>
+
+  <details class="toc-mobile">
+    <summary>目录</summary>
+    <nav class="toc-body"></nav>
+  </details>
+
+  <div class="prose"><h2 id="前言">前言</h2>
+<p>工作之后，我使用电脑打字的时间越来越多，大多数时候是誊抄。对于这种不需要或者较少需要动脑子的事，我一般会选择开背景音乐。然而每次听歌，总是会遇到需要我跳过的歌，可能是不好听，或者单纯是不符合心情。这种需要从工作中腾出手的中断，经常让我的工作从码字变成挑一首想听的歌。我试过循环一首自己喜欢的歌，但很容易腻。</p>
+<p>我想，能不能找一个程序，能够让我的键盘演奏出不错的乐曲或者背景音？以前的手机游戏《黑白块》就不错，只不过现在需要我敲击键盘而已。</p>
+<p>于是我在 Github 上寻找类似的程序。确实有找到，而且还很多。这类程序都有一个共同点：把音符映射到键盘上，敲击什么键就演奏什么音符。</p>
+<p>我尝试了之后发现很多问题，最主要的问题是，字母服从 Zipf 分布， <code>e/t/a/o</code> 占了一大半，敲出来是随机音符汤。</p>
+<p>除此之外，很多程序都是按下第二个按键时，第二个音符直接覆盖第一个。有些程序考虑到了这一点，用队列保存音符，一个一个演奏。然而，只要思考或者停留的时间稍微长一点，队列走完了，整个曲子就会戛然而止。</p>
+<p>本来音符就杂乱无章，还得停码字才能听这些啁哳的声音。简直是没事找事。</p>
+<p>那之后我每次敲字都靠一些古典乐曲创造氛围。可能早年看《猫和老鼠》多了，古典乐曲给我的感觉，不是一只猫在追一只老鼠，就是老鼠在跳舞。</p>
+<p>我寻思，要不还是让键盘演奏算了？然后我列出了现有程序的问题：</p>
+<ol type="1">
+<li>音符杂乱，演奏出的是噪音，不是令人愉悦的东西</li>
+<li>一旦键盘停止敲击，整个音乐就停止，想听必须不停敲击键盘</li>
+</ol>
+<p>找到问题了，再提出自己的要求：</p>
+<ol type="1">
+<li>背景音乐应该有章法，至少应该不难听，不刺耳</li>
+<li>背景音乐能够根据我的按键频率呈现变化，也就是呼吸感</li>
+<li>音乐演奏之后不会因为按键的停止立即停止，给我思考或者喝水的时间</li>
+<li>有奖励机制，最好能提高我的码字速度</li>
+</ol>
+<p>综上，我的程序有一个初步的蓝图：</p>
+<ol type="1">
+<li>以 Brian Eno 的音乐理论为基础，设计一个氛围音乐程序</li>
+<li>丢弃常见的按键直接绑定音符，改为按键积蓄能量，能量转换为音乐</li>
+<li>设计淡入淡出，让音乐在停止击键后有一个回落感，不至于马上安静</li>
+<li>击键频率高时加入和弦，奖励一下大脑</li>
+</ol>
+<p>最后开始着手实现，也就有了今天的 typepad：一个给 Arch Linux / Wayland / GNOME 写的 C 语言小工具。不停打字，音乐就不停；停下来思考，音乐退到背景里等。</p>
+<p><strong>不是</strong>”按键映射成音符”的程序。音符汤的真正病因不是音高选得差，是<strong>没有律动、没有句法、没有调性中心</strong>。</p>
+<p>所以这里按键被降级成”发电机”：</p>
+<pre><code>按键 ──► 能量 E ──► 织体厚度 + 音色亮度
+                └─► 和声推进速度
+                        │
+             音乐引擎（独立于按键的时钟）
+                        │
+                    音符 ──► 合成器 ──► PipeWire</code></pre>
+<p>按键不决定音高，只提供能量和时机。音高由和声引擎决定。敲一万次 <code>e</code> 也不会产生一万个同样的音。</p>
+<hr />
+<h2 id="快速开始">快速开始</h2>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 依赖（Arch）</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> pacman <span class="at">-S</span> pipewire libevdev</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 权限：Wayland 下 compositor 不给全局键盘钩子，只能绕过它读内核 evdev</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> usermod <span class="at">-aG</span> input <span class="va">$USER</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co"># 必须重新登录，group 才生效</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co"># 编译</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="ex">./typepad</span> <span class="at">--init-config</span>     <span class="co"># 生成 ~/.config/typepad/config.toml</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="ex">./typepad</span>                   <span class="co"># 开始打字</span></span></code></pre></div>
+<p>确认设备被读到：</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">./typepad</span> <span class="at">--list-devices</span></span></code></pre></div>
+<hr />
+<h2 id="四个核心设计">四个核心设计</h2>
+<h3 id="能量快-attack-极慢-release">1. 能量：快 attack / 极慢 release</h3>
+<div class="sourceCode" id="cb4"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>E_raw <span class="op">+=</span> <span class="fl">0.07</span>   每次击键（约 <span class="dv">15</span> 键饱和）</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>E_raw <span class="op">-=</span> dt <span class="op">/</span> release_time   每帧线性衰减（默认 <span class="dv">12</span> 秒到 <span class="dv">0</span>）</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>E      以 <span class="dv">80</span><span class="er">ms</span> 的时间常数追上 E_raw</span></code></pre></div>
+<p>attack 80ms、release 12s —— 这个不对称就是”不立刻停止”的全部数学。手一停，音乐还在飘。</p>
+<h3 id="状态机给思考留一个呼吸档">2. 状态机：给”思考”留一个呼吸档</h3>
+<pre><code>       击键
+SILENT ────► PLAYING ◄──────────┐
+  ▲             │               │ 击键（一次就够）
+  │   停顿&gt;breath_after         │
+  │             ▼               │
+  └── FADING ◄── BREATHING ─────┘
+   停顿&gt;fade_after</code></pre>
+<p><strong>迟滞是不对称的</strong>：进 BREATHING 要停顿够久，回 PLAYING 只要敲一个键。改对称的话每次回神都得”敲够两次”才能把音乐叫醒，很烦。</p>
+<p>BREATHING 阶段能量衰减速率降到 <strong>0.35×</strong>，pad 和 bass 留着陪你思考，只有 bell 消失、滤波器变暗。这是这个程序能不能真正陪你写东西的分水岭。</p>
+<h3 id="织体能量决定多厚不只是多响">3. 织体：能量决定”多厚”，不只是”多响”</h3>
+<table>
+<thead>
+<tr>
+<th>E</th>
+<th>织体</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&gt; 0.70</td>
+<td>pad + bass + drone + FM 星光</td>
+</tr>
+<tr>
+<td>&gt; 0.30</td>
+<td>pad + bass + drone</td>
+</tr>
+<tr>
+<td>&gt; 0.15</td>
+<td>pad + drone</td>
+</tr>
+<tr>
+<td>呼吸档</td>
+<td>drone + 暗下来的 pad（混响变湿）</td>
+</tr>
+<tr>
+<td>静默</td>
+<td>混响尾消散</td>
+</tr>
+</tbody>
+</table>
+<p>音量动态只留 6dB（避免”忽大忽小”的廉价感），表现力全给<strong>滤波器截止频率</strong>（200Hz → 3.9kHz）、<strong>混响湿度</strong>（能量越低越湿）、和层数的增减。听感是”音乐在变清楚 / 变朦胧”。</p>
+<p>衰减时逐层剥离，音乐像慢慢沉入水中，而不是音量旋钮被拧小。</p>
+<h3 id="和声漂移而不是旋律">4. 和声：漂移，而不是旋律</h3>
+<p>不放鼓，不做 16 分音符量化。BPM 固定 68，网格单位是 8~14 秒：</p>
+<ul>
+<li>和弦每 8~14 秒沿 <code>I → V → vi → IV</code> 漂移一次（打得越密走得越快）</li>
+<li>上方 4 个声部每次只走到<strong>新和弦里离它最近的那个音</strong>（voice leading，可跨八度）</li>
+<li>上方声部做缓慢的 detune LFO（0.05~0.22Hz）——静态的 pad 听起来是死的</li>
+<li>FM 星光音在 E &gt; 0.7 时随机撒，音高取当前和弦音的高八度/十五度，保证永远协和</li>
+</ul>
+<p>这是 Brian Eno 的路子，几乎不可能难听。</p>
+<hr />
+<h2 id="自适应阈值默认开">自适应阈值（默认开）</h2>
+<p>BREATHING 的时长做成了三层：配置值 → 自适应学习 → 运行时可调。</p>
+<p>自适应统计的是<strong>“停了这么久，然后击键又回来了”的那些停顿</strong>，不是全部击键间隔 —— 打字时的间隔只有 0.2 秒，全统计会把阈值推到下限。</p>
+<pre><code>breath_after ← 你思考停顿的 30 分位（钳在 1.5~15s）
+fade_after   ← 你思考停顿的 85 分位 × 1.25（钳在 60s 内）</code></pre>
+<p>只记录 0.5~60 秒的停顿（更久算”离开”，不是”思考”），并且缓慢靠拢、不跳变。写小说的人和写代码的人停顿习惯天差地别，让它自己学。</p>
+<p>自检里模拟一位思考停顿 3~25 秒的写作者，学出来的结果是 <code>breath=4.5s / fade=15.5s</code>（初值 2.0 / 15.0）。</p>
+<hr />
+<h2 id="效果">效果</h2>
+<p>下面使用效果，码的字是布努语，存在大量复杂的辅音。好在这并不影响我们的程序，因为我们不在乎按了哪些按键。</p>
+<p><code>这里本该有一个视频，但我删了源文件</code></p>
+<h2 id="后语">后语</h2>
+<p>获取代码可以移步 Github 仓库 <code>https://github.com/chunshuyumao/typepad</code>.</p>
+<p>这里只是简单介绍这个程序，后面有一篇是专门讲程序的数学模型。</p>
+<p>老早就想写，碍于公众号的垃圾 Markdown 排版，我一直拖着（终于 Over了）。</p>
+</div>
+
+  <nav class="float-nav" aria-label="快捷导航">
+  <button type="button" class="fn-btn" id="fn-list" title="返回列表" aria-label="返回列表">
+    
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+       <line x1="8" y1="6" x2="21" y2="6"/>
+       <line x1="8" y1="12" x2="21" y2="12"/>
+       <line x1="8" y1="18" x2="21" y2="18"/>
+       <circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>
+    </svg>
+  </button>
+  <button type="button" class="fn-btn" id="fn-top" title="回到顶部" aria-label="回到顶部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 15 12 9 18 15"/>
+        </svg>
+      </button>
+      <button type="button" class="fn-btn" id="fn-bottom" title="回到底部" aria-label="回到底部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+    </nav>
+
+  <nav class="post-nav">
+    
+      <a class="prev" href="/posts/installation-of-rosettafold/"><span class="label">← 上一篇</span><span class="title">安装 RoseTTAFold</span></a>
+    
+    
+      <a class="next" href="/posts/themathematicalmodeloftypepad/"><span class="label">下一篇 →</span><span class="title">typepad 的数学模型</span></a>
+    
+  </nav>
+</article>
+
+<aside id="toc-panel" class="toc-panel" aria-hidden="true">
+  <button id="toc-toggle" class="toc-toggle" title="目录">目录</button>
+  <nav class="toc-body"></nav>
+</aside>
+
+
+</main>
+<footer class="site-footer">
+  <span>© chunshuyumao</span>
+  <a href="/rss.xml">RSS</a>
+</footer>
+<script src="/js/theme.js"></script>
+<script src="/js/code-copy.js"></script>
+<script src="/js/toc.js"></script>
+<script src="/js/float-nav.js"></script>
+
+</body>
+</html>

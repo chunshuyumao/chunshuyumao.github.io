@@ -1,0 +1,417 @@
+
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>搭建博客 · 椿树与猫</title>
+
+<link rel="canonical" href="https://chunshuyumao.github.io/posts/%e6%90%ad%e5%bb%ba%e5%8d%9a%e5%ae%a2/">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/highlight.css">
+<link rel="alternate" type="application/rss+xml" href="/rss.xml">
+<script>
+(function(){var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark';})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">椿树与猫</a>
+  <nav>
+    <a href="/archives/">归档</a>
+    <a href="/tags/">标签</a>
+    <a href="/search/">搜索</a>
+    <button id="theme-toggle" title="切换主题">◐</button>
+  </nav>
+</header>
+<main>
+
+  
+<article class="post">
+  <h1>搭建博客</h1>
+  <div class="meta">
+    <time datetime="2022-01-03">2022年1月3日</time>
+    · <a class="tag" href="/tags/Hexo/">Hexo</a> <a class="tag" href="/tags/Fluid/">Fluid</a> 
+  </div>
+
+  <details class="toc-mobile">
+    <summary>目录</summary>
+    <nav class="toc-body"></nav>
+  </details>
+
+  <div class="prose"><blockquote>
+<p>开始阅读之前我希望你已经看过我写的前两篇文章，因为它们具有一定的连贯性。</p>
+<p><a href="https://chunshuyumao.GitHub.io/2022/01/03/Markdown与Typora/">Markdown与Typora</a></p>
+<p><a href="https://chunshuyumao.GitHub.io/2022/01/03/Typora-picgo写作平台的搭建/">Typora+picgo写作平台的搭建</a></p>
+</blockquote>
+<hr />
+<h1 id="前言">前言</h1>
+<p>搭建个人博客是一件细活，得有自己的服务器、域名，甚至一点前端基础，因此很多搭建个人博客的都是程序员。然而今天我要做的就是借助 Hexo<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a> 和 GitHub<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a> 搭建免费的个人博客。下面是我们用到的工具：</p>
+<ul>
+<li>Git<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a></li>
+<li>GitHub 账号</li>
+<li>文本编辑器(最好是 Markdown 编辑器，例如 Typora)</li>
+<li>Fluid<a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a> 主题</li>
+<li>PicGo</li>
+<li>一台电脑</li>
+</ul>
+<p>先展示自己的博客封面和文章内部。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/image-20220103223925111.png" title="我的博客封面(白昼模式), 主题改自fluid" alt="我的博客封面(白昼模式), 主题改自fluid" />
+<figcaption aria-hidden="true">我的博客封面(白昼模式), 主题改自fluid</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201041457314.png" alt="文章内容(暗夜模式)" />
+<figcaption aria-hidden="true">文章内容(暗夜模式)</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201041541080.jpg" alt="手机展示" />
+<figcaption aria-hidden="true">手机展示</figcaption>
+</figure>
+<hr />
+<h1 id="准备">准备</h1>
+<p>在真正搭建自己的博客之前，我们需要 GitHub 账号和 Git。</p>
+<blockquote>
+<p>Git 是著名的分布式版本管理器。简而言之，Git 可以为自己写的文本(文章、代码等)管理历史版本。Git 可以对文本文件进行版本控制，使用 Markdown 可以配合Git进行管理。</p>
+<p>GitHub 是世界上最大的开源代码管理平台，通过 Git 进行版本控制，只需要一个邮箱即可申请注册。GitHub 通过一个个仓库(repository)管理代码，免费用户的总仓库空间是 500M。这个空间看起来太小了，但是对于写博客和代码来说够了——大不了再审请一个。虽然国内也有码云(Gitee)平台，并且提供 2G 空间，但是用来搭建的 Pages 需要实名认证。</p>
+</blockquote>
+<p>国内访问 GitHub 时常出现连不上或者访问速度慢，所以要有耐心。</p>
+<h2 id="github账号及仓库准备">GitHub账号及仓库准备</h2>
+<p>通过后面提供的链接进入GitHub<a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a>申请一个新的账号。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051555670.png" alt="注册" />
+<figcaption aria-hidden="true">注册</figcaption>
+</figure>
+<p>像 Gitee 一样新建一个仓库，仓库名字一定是<code>{你的id}.github.io</code>。</p>
+<blockquote>
+<p>注意：</p>
+<p>如果你的 id 是 <code>wangxiaoming</code>，那仓库名字必须是 <code>wangxiaoming.github.io</code>，这样就可以通过 <code>wangxiaoming.GitHub.io</code> 访问你的博客了。如果你选择了中文名，那就注意了，你需要在浏览器的地址栏中找出你的名字的英文名是啥，所以推荐直接使用拉丁字母。</p>
+<p>关于Gitee建立仓库，可以查看另一篇文章 <a href="https://chunshuyumao.GitHub.io/2022/01/03/Typora-picgo写作平台的搭建/">Typora+picgo写作平台的搭建</a></p>
+</blockquote>
+<p>Public 是公开你的仓库，实际上就是公开自己的博客。添加一个 readme 文件为的是简单——它会自己帮你建立一个 <code>main</code> 分支。这个分支 <code>main</code> 以前叫作 <code>master</code>，但是现在 <code>master</code> 成了<code>亚美利加</code>政治不正确的代名词，所以——你懂的。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051623158.png" alt="建立pages" />
+<figcaption aria-hidden="true">建立pages</figcaption>
+</figure>
+<p>接下来选择 <code>settings-&gt;Pages</code>，查看是否建立了自己的网站。你甚至可以打开看看：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051634474.png" title="查看是否建立成功" alt="查看是否建立成功" />
+<figcaption aria-hidden="true">查看是否建立成功</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051635946.png" title="打开后自己的网站，这里显示的是readme.md中的文字" alt="打开后自己的网站，这里显示的是readme.md中的文字" />
+<figcaption aria-hidden="true">打开后自己的网站，这里显示的是readme.md中的文字</figcaption>
+</figure>
+<p>接下来是准备 Git<a href="#fn6" class="footnote-ref" id="fnref6" role="doc-noteref"><sup>6</sup></a> 和 hexo<a href="#fn7" class="footnote-ref" id="fnref7" role="doc-noteref"><sup>7</sup></a>。</p>
+<h2 id="git准备">Git准备</h2>
+<p>首先去 Git<a href="#fn8" class="footnote-ref" id="fnref8" role="doc-noteref"><sup>8</sup></a> 官网下载：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051643214.gif" alt="Git下载" />
+<figcaption aria-hidden="true">Git下载</figcaption>
+</figure>
+<p>下载完成之后就可以安装了。安装的时候，一键确定到头即可。</p>
+<p>连接 Git 和 GitHub</p>
+<p>任意位置鼠标右键，打开<code>git bash</code>。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051720620.gif" alt="打开Git bash" />
+<figcaption aria-hidden="true">打开Git bash</figcaption>
+</figure>
+<p>分别键入</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> config <span class="at">--global</span> user.name <span class="st">&quot;你的GitHub ID&quot;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> config <span class="at">--global</span> user.email <span class="st">&quot;你的GitHub注册邮箱&quot;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ssh-keygen</span> <span class="at">-t</span> rsa</span></code></pre></div>
+<p>最后一段代码 <code>ssh-keygen -t rsa</code> 用于生成公<ruby>钥<rt>yuè</rt></ruby>和私<ruby>钥<rt>yuè</rt></ruby>。公钥和私钥使用 <code>rsa</code> 方式生成。这是一种保密方式——公钥你可以公开，但是拿不到你的私钥是没法破译你的信息的。</p>
+<p>配置公、私钥的时候，连续回车 <kbd>Enter</kbd> 三下，记住保存路径</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051911093.png" alt="配置信息和生成公钥和私钥" />
+<figcaption aria-hidden="true">配置信息和生成公钥和私钥</figcaption>
+</figure>
+<p>打开保存路径，复制公钥文件内容：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051907768.png" alt="打开路径，复制公钥" />
+<figcaption aria-hidden="true">打开路径，复制公钥</figcaption>
+</figure>
+<p>打开浏览器进入 GitHub ，登陆自己的账号，点击头像进入 <code>settings-&gt;ssh and GPG keys</code>。选择 <code>New SSH</code></p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051938150.png" alt="ssh and GPG keys" />
+<figcaption aria-hidden="true">ssh and GPG keys</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051940072.png" alt="配置公钥" />
+<figcaption aria-hidden="true">配置公钥</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051940453.png" alt="输入密码确认" />
+<figcaption aria-hidden="true">输入密码确认</figcaption>
+</figure>
+<p>至此，Git 准备完成。休息一下就可以开启下一章了。</p>
+<h2 id="配置-hexo">配置 Hexo</h2>
+<p>在自己的文件管理器里准备一个文件夹，放置自己的博客文件。我建立一个 Notes 文件夹，准备在里边放置自己的文件。</p>
+<p>进入该文件夹，鼠标右键，打开 <code>git bash</code>。注意，此时默认你已经安装过 PicGo，并且安装了 <code>node.js</code>。如果没有，请先按照 <a href="https://chunshuyumao.GitHub.io/2022/01/03/Typora-picgo写作平台的搭建/">Typora+picgo写作平台的搭建</a> 安装好 Typora 和 PicGo ——或者简单安装 Node.js也可以。Node.js 安装包也在后面给出了。</p>
+<p>安装<code>hexo-cli</code>，键入</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> install hexo-cli <span class="at">-g</span></span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051757071.png" alt="安装hexo-cli" />
+<figcaption aria-hidden="true">安装hexo-cli</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051758857.png" alt="安装成功" />
+<figcaption aria-hidden="true">安装成功</figcaption>
+</figure>
+<p>初始化这个文件夹，键入</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">hexo</span> init</span></code></pre></div>
+<blockquote>
+<p>如果你的文件在C盘(系统盘), 建议挪到非系统盘,</p>
+</blockquote>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051759674.png" alt="初始化" />
+<figcaption aria-hidden="true">初始化</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051801892.png" alt="等待安装" />
+<figcaption aria-hidden="true">等待安装</figcaption>
+</figure>
+<p>安装完毕。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051809431.png" alt="完毕" />
+<figcaption aria-hidden="true">完毕</figcaption>
+</figure>
+<p>可以看到，安装完成之后，Notes 里边出现了很多文件夹。后面我再解释这些文件夹是什么。</p>
+<p>键入<code>hexo generate</code>或者<code>hexo g</code>，产生<code>public</code>文件夹，这就是你博客公布的文件夹。<code>generate</code>是<code>生成</code>。</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">hexo</span> generate</span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051811903.png" alt="image-20220105181126819" />
+<figcaption aria-hidden="true">image-20220105181126819</figcaption>
+</figure>
+<p>键入<code>hexo server</code>或者<code>hexo s</code>，打开服务器，然后点击按住<kbd>ctrl</kbd>+<kbd>鼠标右键</kbd>点击给出的网址<code>https://localhost:4000</code>，或者直接在浏览器中输入也行：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051838511.png" alt="打开服务器" />
+<figcaption aria-hidden="true">打开服务器</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051840878.png" alt="浏览博客" />
+<figcaption aria-hidden="true">浏览博客</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051841974.png" alt="你的博客" />
+<figcaption aria-hidden="true">你的博客</figcaption>
+</figure>
+<p>本节终。</p>
+<hr />
+<h2 id="部署博客到github-page">部署博客到GitHub Page</h2>
+<p>如上，我们已经在本地配置好自己的博客。然而，我们的博客只能在自己的电脑查看，现在要做的是让它在任何网络下都可以查看。</p>
+<p>用文本编辑器(记事本、Sublime Text、Notepad++、VS Code 等)打开你的本地文件根目录的<code>_config.yml</code>配置文件。修改配置，英文都看得懂，主要看<code>url</code>一栏，填入你的 GitHub Pages 地址，就是<code>https://{你的ID}.github.io</code>。</p>
+<blockquote>
+<p>_config.yml 称为“博客配置文件”</p>
+<p>_config.landscape.yml 称为“博客主题配置文件”，简称“主题配置文件”</p>
+</blockquote>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051918393.png" alt="本地文件根目录" />
+<figcaption aria-hidden="true">本地文件根目录</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051932467.png" alt="修改配置" />
+<figcaption aria-hidden="true">修改配置</figcaption>
+</figure>
+<p>复制要部署的位置，一般为<code>https://github.com/{你的id}/{你的id}.github.io.git</code>，从仓库主页的 <code>code</code> 中选 <code>http</code> 或者 <code>ssh</code> 复制粘贴到博客配置文件最后一行，保存退出。</p>
+<blockquote>
+<p>注意：2022 年之后，repo 选项只能填写 SSH 的内容，也就是 git@github.com:{你的id}/{你的id}.github.io.git</p>
+<p>否则无法进行部署。</p>
+</blockquote>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201082037858.png" alt="复制要部署的地址" />
+<figcaption aria-hidden="true">复制要部署的地址</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201051957072.png" alt="粘贴" />
+<figcaption aria-hidden="true">粘贴</figcaption>
+</figure>
+<p>如果刚刚的<code>git bash</code>没关，那键入<code>clear</code>清屏。如果关了，那就重新在你的本地文件根目录打开，键入<code>npm install hexo-deployer-git --save</code>，安装部署软件：</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> install hexo-deployer-Git <span class="at">--save</span></span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201052007899.png" alt="安装部署" />
+<figcaption aria-hidden="true">安装部署</figcaption>
+</figure>
+<p>键入<code>hexo deploy</code>或者<code>hexo d</code>进行部署。接下去控制台会打印很多文件，不用在意。由于 GitHub 访问速度很慢，部署的时候可能会失败，不要放弃——多试几遍就行。</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">hexo</span> deploy</span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201052008492.png" alt="部署" />
+<figcaption aria-hidden="true">部署</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201052012619.png" alt="失败了再试" />
+<figcaption aria-hidden="true">失败了再试</figcaption>
+</figure>
+<p>如果对一次次地失败感到不耐烦的话，可以使用 Gitee 作为 Pages 部署，但是 Gitee 需要实名认证，三思。</p>
+<p>坐等部署的时候，先去要一个私人令牌，待会有用。<code>主页头像-&gt;settings-&gt;development settings</code></p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201052029387.png" alt="获取私人令牌" />
+<figcaption aria-hidden="true">获取私人令牌</figcaption>
+</figure>
+<p>生成一个 Token，一样这东西复制一遍之后就会消失，所以最好记下，不然就得重新申请了。<code>expiration</code>可以选择过期时间。建议如果不保存 Token 的话设置时间短一点。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201052034012.png" alt="选填" />
+<figcaption aria-hidden="true">选填</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201052035981.png" alt="生成" />
+<figcaption aria-hidden="true">生成</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201052036129.png" alt="复制token保存" />
+<figcaption aria-hidden="true">复制token保存</figcaption>
+</figure>
+<p>ok，部署弹出登录框了。我们选择 Token 登录，因为其他方式加载实在太慢了，直接使用 Token 它不香吗？要细心，因为我刚刚就写错了自己的网址，多了一个<code>a</code>，谁知道在哪张图出现的？</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201052038375.png" alt="选择token登录" />
+<figcaption aria-hidden="true">选择token登录</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201052055903.png" alt="成功！！" />
+<figcaption aria-hidden="true">成功！！</figcaption>
+</figure>
+<p>部署成功，手机查看试试：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201052100233.jpg" alt="手机展示" />
+<figcaption aria-hidden="true">手机展示</figcaption>
+</figure>
+<p>至此，我们的博客已经做完了！！</p>
+<hr />
+<h2 id="优化主题">优化主题</h2>
+<p>Hexo 也有自己的主题网站，大家可以去逛。不过我这里就推荐我使用的fluid主题就行。照常，本地文件夹根目录打开<code>git bash</code>，键入</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> install hexo-theme-fluid <span class="at">--save</span></span></code></pre></div>
+<p>下载主题。下载完成之后，去<code>node_modules</code>中复制一份到<code>themes</code>文件夹，重命名为<code>fluid</code>。把 Fuild 主题配置文件(_config.yml)复制一份，重命名为<code>_config.fluid.yml</code>，移动到本地文件根目录。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201052050860.png" alt="下载重命名移动" />
+<figcaption aria-hidden="true">下载重命名移动</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201052054624.png" alt="重命名" />
+<figcaption aria-hidden="true">重命名</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201052059610.png" title="复制" alt="复制" />
+<figcaption aria-hidden="true">复制</figcaption>
+</figure>
+<p>打开本地文件根目录下的博客配置文件，修改主题为我们下载的 Fluid。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201052105142.png" alt="修改主题" />
+<figcaption aria-hidden="true">修改主题</figcaption>
+</figure>
+<p>重新部署</p>
+<p>由于我们修改了主题，所以打开<code>git bash</code>，分别键入<code>hexo clean; hexo d -g</code>(这是缩写，下面是一次写一个命令)。</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">hexo</span> clean</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">hexo</span> generate</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="ex">hexo</span> deploy</span></code></pre></div>
+<p>部署成功之后，浏览器查看自己的主题是否成功应用。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201052113427.png" alt="重新部署" />
+<figcaption aria-hidden="true">重新部署</figcaption>
+</figure>
+<p>Fluid<a href="#fn9" class="footnote-ref" id="fnref9" role="doc-noteref"><sup>9</sup></a> 主题的文档非常丰富，大家想要让自己的主题更个性化可以查阅文档。</p>
+<hr />
+<h2 id="写博客">写博客</h2>
+<p>接下来就是写博客了。使用 Markdown 写博客，因此我们先生成一个 MD 文件。在本地文件根目录打开<code>git bash</code>，键入</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">hexo</span> new post 文章名字</span></code></pre></div>
+<p>然后到本地文件根目录下的<code>source</code>文件夹下的<code>_post</code>查看md文件</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202201052118645.png" alt="新文档" />
+<figcaption aria-hidden="true">新文档</figcaption>
+</figure>
+<p>然后就开始使用Typora等Markdown编辑器编辑了。</p>
+<p>写完要发布的话，键入</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">hexo</span> clean</span></code></pre></div>
+<p>清除旧文件(选择性，也可以不清除)。然后键入<code>hexo server -generate</code>或者<code>hexo s -g</code>生成，<code>s</code>可以在本地预览，就是点击<code>https://localhost:4000</code>进行预览。如果觉得可以了，就用<code>hexo deploy</code>或者 <code>hexo d</code>进行部署。也可以直接写完后键入<code>hexo deploy -generate</code>或者<code>hexo d -g</code>生成与部署。</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">hexo</span> s <span class="at">-g</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">hexo</span> d</span></code></pre></div>
+<p>然后你的文章就可以分享给其他人了！虽然如此，但是博客往往是一个人的快乐，分不分享倒无所谓。</p>
+<blockquote>
+<p>注意：</p>
+<p>生成md文件不一定要使用 hexo new post，也可以直接修改扩展名，使用hexo命令只是为了按照模板生成文件而已，模板在本地文件根目录 scaffold 文件夹中，可以自己修改模板，具体可以参照 Hexo<a href="#fn10" class="footnote-ref" id="fnref10" role="doc-noteref"><sup>10</sup></a> 官网和 Fluid<a href="#fn11" class="footnote-ref" id="fnref11" role="doc-noteref"><sup>11</sup></a> 官网。</p>
+</blockquote>
+<hr />
+<h1 id="后语">后语</h1>
+<p>搭个人博客是一件快乐的事情，现在的社交软件很发达，博客已经成了过去式。现在还在写博客的是有两种人：</p>
+<ul>
+<li>大佬，日浏览成百上千，把知识反哺社会。</li>
+<li>菜鸡，日浏览只有自己，把记不住的堆放。</li>
+</ul>
+<p>很多人都是后者，例如我。然而奇葩的是，程序员也写博客，而且频率远高于其他职业。为什么呢？</p>
+<p>程序员工作中会碰到各种各样的问题，如果只是百度是解决不了问题的。百度上面没几个人能回答技术性问题，所以程序员搭建个人博客：碰到问题，如果解决了就记下，以后忘了可以再来看。日积月累也就成了一个知识库。</p>
+<p>这，这不就是学习吗？我们很多时候都会有问题，所谓<code>人非生而知之者，孰能无惑</code>，也许查一下<code>wiki</code>、<code>百度</code>就解决了，但是问题来得快忘得也快。那为什么不记下来，以便以后复习呢？</p>
+<p>在我们的刻板印象里，程序员是不食人间烟火的技术大佬，除了<code>0101010</code>什么都不知道，但是他们却做着最文艺的事——用文字记录生活点滴。反过来看，我们才除了能生成刻板印象什么都不知道。</p>
+<p>所以，为什么不记录自己的生活呢？</p>
+<blockquote>
+<p>Node.js</p>
+<p>链接: https://www.123pan.com/s/gqA9-blYB</p>
+</blockquote>
+<hr />
+<h1 id="相关网址">相关网址</h1>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"><p>https://hexo.io/<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"><p>https://GitHub.com/<a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn3"><p>https://Git-scm.com/<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn4"><p>https://hexo.fluid-dev.com/<a href="#fnref4" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn5"><p>https://GitHub.com/<a href="#fnref5" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn6"><p>https://Git-scm.com/<a href="#fnref6" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn7"><p>https://hexo.io/<a href="#fnref7" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn8"><p>https://Git-scm.com/<a href="#fnref8" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn9"><p>https://hexo.fluid-dev.com/<a href="#fnref9" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn10"><p>https://hexo.io/<a href="#fnref10" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn11"><p>https://hexo.fluid-dev.com/<a href="#fnref11" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+</div>
+
+  <nav class="float-nav" aria-label="快捷导航">
+  <button type="button" class="fn-btn" id="fn-list" title="返回列表" aria-label="返回列表">
+    
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+       <line x1="8" y1="6" x2="21" y2="6"/>
+       <line x1="8" y1="12" x2="21" y2="12"/>
+       <line x1="8" y1="18" x2="21" y2="18"/>
+       <circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>
+    </svg>
+  </button>
+  <button type="button" class="fn-btn" id="fn-top" title="回到顶部" aria-label="回到顶部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 15 12 9 18 15"/>
+        </svg>
+      </button>
+      <button type="button" class="fn-btn" id="fn-bottom" title="回到底部" aria-label="回到底部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+    </nav>
+
+  <nav class="post-nav">
+    
+      <a class="prev" href="/posts/typora%e4%b8%8epicgo%e5%86%99%e4%bd%9c%e5%b9%b3%e5%8f%b0%e7%9a%84%e6%90%ad%e5%bb%ba/"><span class="label">← 上一篇</span><span class="title">Typora&#43;PicGo写作平台的搭建</span></a>
+    
+    
+      <a class="next" href="/posts/%e9%98%bf%e9%87%8c%e4%ba%91%e6%9c%8d%e5%8a%a1%e5%99%a8%e6%90%ad%e5%bb%baftp%e6%9c%8d%e5%8a%a1/"><span class="label">下一篇 →</span><span class="title">阿里云服务器搭建 FTP 服务</span></a>
+    
+  </nav>
+</article>
+
+<aside id="toc-panel" class="toc-panel" aria-hidden="true">
+  <button id="toc-toggle" class="toc-toggle" title="目录">目录</button>
+  <nav class="toc-body"></nav>
+</aside>
+
+
+</main>
+<footer class="site-footer">
+  <span>© chunshuyumao</span>
+  <a href="/rss.xml">RSS</a>
+</footer>
+<script src="/js/theme.js"></script>
+<script src="/js/code-copy.js"></script>
+<script src="/js/toc.js"></script>
+<script src="/js/float-nav.js"></script>
+
+</body>
+</html>

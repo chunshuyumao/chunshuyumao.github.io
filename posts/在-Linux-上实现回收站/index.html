@@ -1,0 +1,351 @@
+
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>在 Linux 上实现回收站 · 椿树与猫</title>
+
+<link rel="canonical" href="https://chunshuyumao.github.io/posts/%e5%9c%a8-Linux-%e4%b8%8a%e5%ae%9e%e7%8e%b0%e5%9b%9e%e6%94%b6%e7%ab%99/">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/highlight.css">
+<link rel="alternate" type="application/rss+xml" href="/rss.xml">
+<script>
+(function(){var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark';})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">椿树与猫</a>
+  <nav>
+    <a href="/archives/">归档</a>
+    <a href="/tags/">标签</a>
+    <a href="/search/">搜索</a>
+    <button id="theme-toggle" title="切换主题">◐</button>
+  </nav>
+</header>
+<main>
+
+  
+<article class="post">
+  <h1>在 Linux 上实现回收站</h1>
+  <div class="meta">
+    <time datetime="2022-04-29">2022年4月29日</time>
+    · <a class="tag" href="/tags/%e8%84%9a%e6%9c%ac/">脚本</a> <a class="tag" href="/tags/%e6%8a%80%e5%b7%a7/">技巧</a> 
+  </div>
+
+  <details class="toc-mobile">
+    <summary>目录</summary>
+    <nav class="toc-body"></nav>
+  </details>
+
+  <div class="prose"><h1 id="前言">前言</h1>
+<p>在 Windows 系统的时候，我会习惯使用快捷键 <kbd>Shift</kbd> + <kbd>delete</kbd> 进行直接删除，感觉这很酷 —— 不用经过回收站。当然，时不时还是会后悔自己错删了某个文件，但是 Windows 上有太多的数据恢复软件，完全不用担心。使用 Linux 之后，我很习惯命令行上的 <code>rm</code> 命令，直接把数据删个干净。有次错把自己的一个重要文件给删了，差点没救回来。那时候起，我开始考虑实现一个脚本，就像 Windows 那样 —— 不直接删除数据，而是挪到一个地方。</p>
+<h1 id="想法">想法</h1>
+<p>Linux 大部分桌面系统是有回收站的 —— 至少我使用的 GNOME 桌面系统是这样的。回收站的位置一般是 <code>~/.local/share/Trash</code> 。其中 <code>~</code> 表示家目录，例如我的家目录是 <code>/home/chunshuyumao</code> 。通过文件管理器删除一个文件，我们可以在回收站目录下看到两个文件: <code>info</code> 和 <code>files</code> 。前者是被删文件的信息，例如路径和删除时间；后者是被删文件移动到的位置。</p>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/04/29/202204291614948.png" alt="空回收站" />
+<figcaption aria-hidden="true">空回收站</figcaption>
+</figure>
+<p>图形界面删除一个文件之后，可以在回收目录下找到删除的文件和信息：</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> tree</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="bu">.</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> expunged</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> files</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">│  </span> └── test.sh</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="ex">└──</span> info</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="ex">└──</span> test.sh.trashinfo</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="ex">3</span> directories, 2 files</span></code></pre></div>
+<p>查看 <code>trashinfo</code> 文件不难发现，这其实是被删文件的信息:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> cat info/test.sh.trashinfo</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">[Trash</span> Info]</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="va">Path</span><span class="op">=</span>/home/chunshuyumao/test.sh</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="va">DeletionDate</span><span class="op">=</span>2022-04-29T16:15:24</span></code></pre></div>
+<p>现在，我们要做的，就是写一个脚本，做到和图形界面一样的效果：<code>rm</code> 不是直接删除，而是移动到固定位置，同时生成一个被删文件的信息。</p>
+<h1 id="实现">实现</h1>
+<p>想法很简单，直接使用 <code>mv</code> 代替 <code>rm</code> 。不过我们还需要实现 <code>trashinfo</code> 文件，以便可以模仿图形界面恢复文件。</p>
+<h2 id="搭建框架">搭建框架</h2>
+<p>首先创建一个文件，命名为 <code>mv2trash.sh</code> ，意思是移动到回收站而不是直接删除。至于脚本放哪里，我的建议是在自己的家目录创建一个 <code>.scripts</code> 文件夹，然后在里边放自己写的脚本或配置。</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> mkdir ~/.scripts</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> vim mv2trash.sh</span></code></pre></div>
+<p>习惯性地在脚本第一行添加 <code>#!/bin/bash</code> ，之前说过这是例行公事。</p>
+<p>首先，我们需要创建一些常量( read only ，符号是 <code>-r</code> )：</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">#!/bin/bash</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co"># TrashPath 表示被删文件的路径</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="bu">declare</span> <span class="at">-r</span> <span class="va">TrashPath</span><span class="op">=</span><span class="va">$HOME</span>/.local/share/Trash/files</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co"># InfoPath 表示信息文件的位置</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="bu">declare</span> <span class="at">-r</span> <span class="va">InfoPath</span><span class="op">=</span><span class="va">$HOME</span>/.local/share/Trash/info</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="co"># 确认回收站的位置是否存在</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="bu">[</span> <span class="ot">!</span> <span class="ot">-e</span> <span class="st">&quot;</span><span class="va">$TrashPath</span><span class="st">&quot;</span> <span class="bu">]</span> <span class="kw">&amp;&amp;</span> <span class="fu">mkdir</span> <span class="at">-p</span> <span class="st">&quot;</span><span class="va">$TrashPath</span><span class="st">&quot;</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="bu">[</span> <span class="ot">!</span> <span class="ot">-e</span> <span class="st">&quot;</span><span class="va">$InfoPath</span><span class="st">&quot;</span> <span class="bu">]</span> <span class="kw">&amp;&amp;</span> <span class="fu">mkdir</span> <span class="at">-p</span> <span class="st">&quot;</span><span class="va">$InfoPath</span><span class="st">&quot;</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span><span class="fu"> main()</span> <span class="kw">{</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  <span class="cf">while</span> <span class="bu">[</span> <span class="va">$#</span> <span class="ot">-gt</span> 0 <span class="bu">]</span><span class="kw">;</span> <span class="cf">do</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 做一些操作</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="co"># command</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    <span class="bu">shift</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>  <span class="cf">done</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a><span class="kw">}</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="co"># 调用函数， &quot;$@&quot; 是传递所有参数</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="ex">main</span> <span class="st">&quot;</span><span class="va">$@</span><span class="st">&quot;</span></span></code></pre></div>
+<p><code>$HOME</code> 表示家目录，一般是 <code>/home/username</code> ，比如我的家目录 <code>/home/chunshuyumao</code> ，使用 <code>$HOME</code> 而不是绝对路径是为了通用性 —— 当你移动这个脚本到其他电脑的时候它仍然指的是家目录，即使你的用户名并不是 <code>chunshuyumao</code>。</p>
+<p><code>[ -e TrashPath"  ]</code> 判断路径是否存在，<code>-e</code> 是 <code>exist</code> 的缩写，前面添加 <code>!</code> 则表示否定。<code>mkdir</code> 是 <ruby>创建目录<rt>make directory</rt></ruby>的缩写；<code>-p</code> 是 <code>--parents</code> 的短命令形式，如果父目录不存在就创建而不是报错。<code>&amp;&amp;</code> 表示前一个命令为真就执行后一个命令。因此，只有路径不存在的时候才会创建路径。</p>
+<blockquote>
+<p>-p 可能说的比较奇怪。其实是这样的，mkdir 命令只能创建一级目录，加上 -p 就可以创建多级目录。 mkdir file &amp;&amp; mkdir file/filea &amp;&amp; mkdir file/filea/fileb 这就是之能够创建一级目录怎么创建 file/filea/fileb 如果使用 -p 或者 –parent 的话，可以直接通过 mkdir -p file/filea/fileb 一气呵成。</p>
+<p>. 开头的文件是隐藏文件，使用 ls 是看不见的，需要使用 ls -a 才可以。</p>
+</blockquote>
+<p>后面我们创建了一个函数 <code>main</code> 并调用了它。同时记得，我们把脚本的参数也一并传递了过去。在 <code>main</code> 函数中，我们判断，只要参数不为零，就一直循环，同时用 <code>shift</code> 移除使用过的参数。</p>
+<h2 id="实现细节">实现细节</h2>
+<p>首先看看我们的实现：</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span><span class="fu"> main()</span> <span class="kw">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">while</span> <span class="bu">[</span> <span class="va">$#</span> <span class="ot">-gt</span> 0 <span class="bu">]</span><span class="kw">;</span> <span class="cf">do</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">local</span> <span class="va">filename</span><span class="op">=</span><span class="st">&quot;</span><span class="va">$(</span><span class="fu">basename</span> <span class="va">$1)</span><span class="st">&quot;</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">local</span> <span class="va">filepath</span><span class="op">=</span><span class="st">&quot;</span><span class="va">$(</span><span class="bu">cd</span> <span class="va">$(</span><span class="fu">dirname</span> <span class="va">$1)</span><span class="kw">;</span> <span class="bu">pwd</span><span class="va">)</span><span class="st">/</span><span class="va">$filename</span><span class="st">&quot;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">local</span> <span class="va">trashinfofile</span><span class="op">=</span><span class="st">&quot;</span><span class="va">$InfoPath</span><span class="st">/</span><span class="va">$filename</span><span class="st">.trashinfo&quot;</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">local</span> <span class="va">deletiondate</span><span class="op">=</span><span class="st">&quot;</span><span class="va">$(</span><span class="fu">date</span> +%Y-%m-%dT%H:%M:%S<span class="va">)</span><span class="st">&quot;</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 使用系统的移动命令移动文件到指定地点</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="ex">/usr/bin/mv</span> <span class="st">&quot;</span><span class="va">$filepath</span><span class="st">&quot;</span> <span class="st">&quot;</span><span class="va">$TrashPath</span><span class="st">&quot;</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 创建一个 trashinfo 文件</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 并写入相关信息</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span> <span class="op">&gt;&gt;</span> <span class="st">&quot;</span><span class="va">$trashinfofile</span><span class="st">&quot;</span> <span class="op">&lt;&lt; _EOF_</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="st">[Trash Info]</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="st">Path=</span><span class="va">$filepath</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="st">DeletionDate=</span><span class="va">$deletiondate</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="op">_EOF_</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    <span class="bu">echo</span> <span class="st">&quot;rm: remove </span><span class="va">$filepath</span><span class="st"> to </span><span class="va">$TrashPath</span><span class="st"> &quot;</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    <span class="bu">shift</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>  <span class="cf">done</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a><span class="kw">}</span></span></code></pre></div>
+<p>上面我们创建了四个局部变量 —— 也就是 <code>local</code> 修饰的那几个变量。这里有几个函数介绍一下：</p>
+<ol type="1">
+<li><code>basename</code> ，语法：<code>basename path_to_file</code> 。这个函数返回给予路径的文件名。我们不知道使用者提供的是什么路径，可能是绝对路径 <code>/home/chunshuyumao/test.txt</code> ，也可能是相对路径 <code>~/test.txt</code> ，但使用这个 <code>basename</code> 函数，它会正确返回 <code>test.txt</code> 这个文件名。</li>
+<li><code>dirname</code>，语法：<code>dirname path_to_file</code>。该函数会返回给予路径的路径名。如果我们提供的是 <code>/home/chunshuyumao/scripts/test.sh</code>，函数会返回 <code>/home/chunshuyumao/scripts</code>；如果提供的是当前目录下的 <code>test.sh</code> ，函数会返回 <code>.</code> —— 一个小圆点表示当前路径。为了得到当前位置的绝对路径，我们需要进入这个路径，然后使用 <code>pwd</code> 打印当前路径 —— <code>pwd</code> 是 <ruby>打印工作目录<rt>Print Working Directory</rt></ruby>的缩写。如果不理解，只需要知道这种方法可以获取文件绝对路径就行了。最后通过拼接，形成了文件的绝对路径。</li>
+<li><code>date</code>，语法：<code>date formating_string</code>。这个函数可以获取当前时间 ，并按照 <code>formating_string</code> 进行格式化。在上面的脚本中，我们希望输出“年-月-日T时:分:秒”。</li>
+</ol>
+<p>获取变量之后使用系统的移动命令移动文件或者文件夹到指定位置即可。注意，这里的移动命令 <code>mv</code> 没有简单使用 <code>mv</code> 而是 <code>/usr/bin/mv</code> ，这是防止有其他的别名影响。</p>
+<p>最后的 <code>cat</code> 一行可能比较难以理解。这里引入一个新的语法糖，我会慢慢解释。如果我们需要创建一个新的文件，并在其中输入一些文字，最常用的方法是打开编辑器然后输入文字、保存、退出。有些时候我们输入的内容太少或者不想大费周章打开一个编辑器，这种时候重复上面的操作就难免有点复杂了。好在 Linux Shell 上重定向符号 <code>&gt;</code>、<code>&lt;</code>等可以满足我们的需求。下面介绍几种重定向符号：</p>
+<ol type="1">
+<li><code>&gt;</code>输出重定向符。语法：<code>command &gt; output_file</code>。左边是 <ruby>命令<rt>Command</rt></ruby> ，右边是 <ruby>保存文件<rt>Output File</rt></ruby> 。重定向输出，如果指定的文件不存在会自动生成；可是也要注意：如果存在目标文件，命令会清空文件中的所有内容，然后再把结果写入到目标文件。一句话：如果之前就有这个保存文件，那么保存文件内的原始内容将被删掉。 <code>ls</code> 列出当前目录下的文件，使用重定向符号试试：</li>
+</ol>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ls <span class="op">&gt;</span> list.txt</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ls</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="ex">Desktop</span>    Downloads  Music     Public     Videos</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="ex">Documents</span>  list.txt   Pictures  Templates  Zotero</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> cat list.txt</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="ex">Desktop</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="ex">Documents</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="ex">Downloads</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="ex">list.txt</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="ex">Music</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="ex">Pictures</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="ex">Public</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="ex">Templates</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="ex">Videos</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a><span class="ex">Zotero</span></span></code></pre></div>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/08/202205081622531.png" title="重定向之后 ls 输出的内容到了 list.txt 当中" alt="重定向之后 ls 输出的内容到了 list.txt 当中" />
+<figcaption aria-hidden="true">重定向之后 ls 输出的内容到了 list.txt 当中</figcaption>
+</figure>
+<p>可以看到，使用 <code>&gt;</code> 重定向符号之后 <code>ls</code> 命令不再把结果输出到屏幕上，而是输出到我们指定的文件 <code>list.txt</code> 中。这个时候如果不存在指定的文件，命令就会重建一个文件。这个功能其实很有用，特别是当我们希望把命令的操作结果保存时。</p>
+<p>上面说了，如果这个文件本来就有内容了，这个操作会抹除原始的内容，所以专门有个 <code>&gt;&gt;</code> 符号（追加重定向）作为辅助 —— 这个符号只是在文件末尾追加内容，而不是抹除然后再输入：</p>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/08/202205081640928.png" alt="使用输出重定向会直接抹除原来的内容" />
+<figcaption aria-hidden="true">使用输出重定向会直接抹除原来的内容</figcaption>
+</figure>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/08/202205081642542.png" alt="使用追加重定向后 list.txt 的内容增加而不抹除原内容" />
+<figcaption aria-hidden="true">使用追加重定向后 list.txt 的内容增加而不抹除原内容</figcaption>
+</figure>
+<ol start="2" type="1">
+<li><code>&lt;</code> 输入重定向符。语法：<code>command &lt; input_file</code>。读取右边的文件，并把结果传给左边的命令。下面借助 <code>wc -l</code> 计算 <code>list.txt</code> 的行数：</li>
+</ol>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/08/202205081636770.png" title="输入重定向" alt="输入重定向" />
+<figcaption aria-hidden="true">输入重定向</figcaption>
+</figure>
+<p>同理，也有一个 <code>&lt;&lt;</code> 不过这个一般不单独出现，而是出现在一个被称为 “Bash Here Document” 的东西。这个东西的语法是：</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="bu">command</span> <span class="op">&lt;&lt; InputComesFromHere</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="st">...</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="st">...</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="st">...</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="op">InputComesFromHere</span></span></code></pre></div>
+<p>上面的 <code>.</code> 表示一些文字。其中 <code>InputComesFromHere</code> 是一个符号，表示从这里开始到下一个同样的符号结束的都是想要输入重定向的文字。这个 <code>inputComesFromHere</code> 符号一般随便选择 —— 通常我们会选择 <code>EOF</code> 或者 <code>_EOF_</code>，表示 <ruby>文件结束符<rt>End Of File</rt></ruby>，因为一般的文件末尾都使用它作为标识。到这里，我上面的命令就可以理解了：</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span> <span class="op">&gt;&gt;</span> <span class="st">&quot;</span><span class="va">$trashinfofile</span><span class="st">&quot;</span> <span class="op">&lt;&lt; _EOF_</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="st">[Trash Info]</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="st">Path=</span><span class="va">$filepath</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="st">DeletionDate=</span><span class="va">$deletiondate</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="op">_EOF_</span></span></code></pre></div>
+<p>把两个 <code>_EOF_</code> 之间的内容追加到文件 <code>"$trashinfofile"</code> 中，这就很直观了。</p>
+<p>我们的脚本基本已经完成，输入 <code>chmod u+x mv2trash.sh</code> 赋予脚本可执行权限，然后尝试删除：</p>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/08/202205081709669.png" alt="使用我们的脚本" />
+<figcaption aria-hidden="true">使用我们的脚本</figcaption>
+</figure>
+<p>现在 <code>.local/share/Trash</code> 下面有两个文件夹，其中分别装着刚刚删除的文件 <code>list.txt</code> 和 <code>list.txt.trashinfo</code>。以后我们删除的文件和生成的文件信息文件也会挪到这些位置。到这里，我们的框架基本搭完了，其实还可以补充更多的细节，例如交互模式 —— 用于确认删除。</p>
+<h2 id="实现恢复">实现恢复</h2>
+<p>删除文件之后，我们希望可以做到一键恢复，这就不得不再写一个脚本 —— 如果不愿意再写一个脚本，可以选择直接移动文件到原来的位置，然后删除 <code>Trash Info</code> 文件。不过我这里还是实现一下自动恢复：</p>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/08/202205082105652.png" alt="恢复效果" />
+<figcaption aria-hidden="true">恢复效果</figcaption>
+</figure>
+<p>上面，我先创建了一个 <code>test.sh</code> 文件，然后删除它，再用 <code>rrm</code> 恢复文件。其中的 <code>rm</code> 和 <code>rrm</code> 其实是我刚写的两个脚本的文件别名，后面会讲到。可以看到，<code>rrm</code> 可以实现直接恢复文件到原来的位置 —— 就是通过读取原本的 <code>trashinfo</code> 文件内部的信息。记得吧，我们的 <code>trashinfo</code> 文件记录了文件原始目录。</p>
+<p>先创建一个文件，然后再敲代码。我的恢复脚本名是 recover.sh ，感觉还是比较直观。</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> vim ~/.scripts/recover.sh</span></code></pre></div>
+<p>按照上面的步骤，我们先写好脚本框架，然后再慢慢补充。路径和上面的删除脚本都一样，照搬。</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co">#!/bin/bash</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="co"># TrashPath 表示被删文件的路径</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="bu">declare</span> <span class="at">-r</span> <span class="va">TrashPath</span><span class="op">=</span><span class="va">$HOME</span>/.local/share/Trash/files</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="co"># InfoPath 表示信息文件的位置</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="bu">declare</span> <span class="at">-r</span> <span class="va">InfoPath</span><span class="op">=</span><span class="va">$HOME</span>/.local/share/Trash/info</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="co"># 确认回收站的位置是否存在</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="bu">[</span> <span class="ot">!</span> <span class="ot">-e</span> <span class="st">&quot;</span><span class="va">$TrashPath</span><span class="st">&quot;</span> <span class="bu">]</span> <span class="kw">&amp;&amp;</span> <span class="fu">mkdir</span> <span class="at">-p</span> <span class="st">&quot;</span><span class="va">$TrashPath</span><span class="st">&quot;</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="bu">[</span> <span class="ot">!</span> <span class="ot">-e</span> <span class="st">&quot;</span><span class="va">$InfoPath</span><span class="st">&quot;</span> <span class="bu">]</span> <span class="kw">&amp;&amp;</span> <span class="fu">mkdir</span> <span class="at">-p</span> <span class="st">&quot;</span><span class="va">$InfoPath</span><span class="st">&quot;</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span><span class="fu"> recover()</span> <span class="kw">{</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a><span class="kw">}</span></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span><span class="fu"> main()</span> <span class="kw">{</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>  <span class="cf">while</span> <span class="bu">[</span> <span class="va">$#</span> <span class="ot">-gt</span> 0 <span class="bu">]</span><span class="kw">;</span> <span class="cf">do</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>    <span class="ex">recover</span> <span class="st">&quot;</span><span class="va">$1</span><span class="st">&quot;</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>    <span class="bu">shift</span> </span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>  <span class="cf">done</span></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a><span class="kw">}</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a><span class="ex">main</span> <span class="st">&quot;</span><span class="va">$@</span><span class="st">&quot;</span></span></code></pre></div>
+<p>接下来只需要补充函数 <code>recover</code> 即可。其实这个框架和上一个脚本都差不多 —— 只是上一个脚本没有隔离出新的函数罢了。脚本的使用方法：<code>rrm path_to_file1 path_to_file2 ...</code> 。这里的而 <code>path_to file1</code> 要求是全路径 —— 也就是必须指定文件路径<code>~/.local/share/Trash/files/file1</code>。为什么？其实这是为了避免误恢复，所以只有全路径才能让操作者脑子清醒一点。</p>
+<h3 id="恢复前操作">恢复前操作</h3>
+<p>恢复之前，我们需要做一些工作，最主要的是判断参数的正确性。后面的代码都写在 <code>recover</code> 函数体中。</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span><span class="fu"> recover()</span> <span class="kw">{</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 判断要恢复的文件存在于否，如果不存在直接返回</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="bu">[</span> <span class="ot">!</span> <span class="ot">-e</span> <span class="st">&quot;</span><span class="va">$1</span><span class="st">&quot;</span> <span class="bu">]</span><span class="kw">;</span> <span class="cf">then</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">echo</span> <span class="st">&quot;No such a file or directory: </span><span class="va">$1</span><span class="st">&quot;</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">1</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">fi</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 获取文件的文件名</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>  <span class="bu">local</span> <span class="va">filename</span><span class="op">=</span><span class="st">&quot;</span><span class="va">$(</span><span class="fu">basename</span> <span class="st">&quot;</span><span class="va">$1</span><span class="st">&quot;</span><span class="va">)</span><span class="st">&quot;</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 拼凑文件信息文件的路径</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>  <span class="bu">local</span> <span class="va">infofile</span><span class="op">=</span><span class="st">&quot;</span><span class="va">$InfoPath</span><span class="st">&quot;</span>/<span class="st">&quot;</span><span class="va">$filename</span><span class="st">.trashinfo&quot;</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 判断文件信息文件是否存在，如果不存在则提示恢复者直接手动移动文件到目的目录就可以</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="bu">[</span> <span class="ot">!</span> <span class="ot">-e</span> <span class="st">&quot;</span><span class="va">$infofile</span><span class="st">&quot;</span> <span class="bu">]</span><span class="kw">;</span> <span class="cf">then</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>    <span class="bu">echo</span> <span class="st">&quot;No such a file: </span><span class="va">$infofile</span><span class="st"> . Please move target file or directory manually.&quot;</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">1</span></span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>  <span class="cf">fi</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a><span class="kw">}</span></span></code></pre></div>
+<p>上面的操作我们判断恢复文件的存在和拼凑文件信息文件，为后面的恢复做准备。这里的操作我们其实都见过，例如 <code>basename</code> 获取文件名，还有 <code>-e</code> 判断文件存在。</p>
+<h3 id="开始恢复">开始恢复</h3>
+<p>恢复代码写在上面的代码之后 —— 先看我们的恢复代码：</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="bu">local</span> <span class="va">path</span><span class="op">=</span><span class="st">&quot;&quot;</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> <span class="bu">read</span> <span class="va">line</span><span class="kw">;</span> <span class="cf">do</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="ex">...</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="ex">...</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="cf">done</span> <span class="op">&lt;</span> <span class="st">&quot;</span><span class="va">$infofile</span><span class="st">&quot;</span></span></code></pre></div>
+<p>首先声明一个本地变量 —— 我不是很喜欢全局变量。这里使用了一个命令 —— <code>read</code> 。 <code>read</code> 命令语法是：<code>read variable</code>。后面的 <code>variable</code> 是变量名，可以随便取，我这里的变量名是 <code>line</code>。注意，<code>done</code> 之后的重定向 —— 其实就是把文件信息文件内的内容一行一行地读出来。重定向我们上面说过了，这就是重定向的用法。这里不停的读取一行一行信息。</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="bu">local</span> <span class="va">path</span><span class="op">=</span><span class="st">&quot;&quot;</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> <span class="bu">read</span> <span class="va">line</span><span class="kw">;</span> <span class="cf">do</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="kw">[[</span> <span class="st">&quot;</span><span class="va">$line</span><span class="st">&quot;</span> <span class="ot">=~</span> <span class="st">&quot;Path&quot;</span> <span class="kw">]];</span> <span class="cf">then</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">path</span><span class="op">=</span><span class="st">&quot;</span><span class="va">${line</span><span class="op">:</span><span class="va">$(</span><span class="fu">expr</span> index <span class="st">&quot;</span><span class="va">$line</span><span class="st">&quot;</span> <span class="st">&#39;=&#39;</span><span class="va">)}</span><span class="st">&quot;</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">break</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">fi</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="cf">done</span> <span class="op">&lt;</span> <span class="st">&quot;</span><span class="va">$infofile</span><span class="st">&quot;</span></span></code></pre></div>
+<p>上面的代码就是判断读入的每一行，如果这行中有 “Path” 字样，就进行处理，并退出循环。<code>=~</code> 运算符之前也有介绍过，就是判断某一个字符串是否包含另一个字符串。举个例子，我可以使用 <code>[[ "$str" =~ "chunshu" ]]</code> 判断 <code>$str</code> 是否包含 <code>chunshu</code>这个字符串。如果我们读入的行有 “Path” 字样，就说明这就是保存文件路径的一行，后面的命令其实是对这个的处理。</p>
+<p>Shell 用 <ruby>切片<rt>Slice</rt></ruby>切割字符串 —— 之前我们介绍的 <code>#</code> 和 <code>%</code> 就属于 <ruby>切片<rt>Slice</rt></ruby>。这里使用了两个表达式：</p>
+<ol type="1">
+<li><code>${str:from:length}</code> 。意思是截取某一个字字符串。<code>str</code> 表示字符串，<code>from</code> 表示从第几个字符开始（不包括这个字符），<code>length</code> 表示总共截取多少个字母 —— 可以省略，表示截取到结尾。</li>
+<li><code>expr index "$str" 'char(s)'</code> 。 表示获取 <code>char(s)</code> 在 <code>str</code> 中的下标。<code>expr</code> 和 <code>index</code> 是保留字，<code>str</code> 表示字符串，<code>char(s)</code> 表示查找的字符或字符串。</li>
+</ol>
+<p>所以 <code>${line:$(expr index "$line" '=')}</code> 表示在这一行中找到 <code>=</code> 的下标，然后截取 <code>=</code> 之后的字符串。如果 <code>$line</code> 表示 <code>Path=/home/chunshuyumao/file1</code> ，这结果是 <code>/home/chunshuyumao/file1</code>。获得路径之后直接使用 <code>break</code>跳出 <code>while</code>循环。</p>
+<p>使用系统的 <code>/bin/mv</code> 移动文件到指定位置，使用 <code>/bin/rm</code> 删除文件信息文件。</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> <span class="bu">read</span> <span class="va">line</span><span class="kw">;</span> <span class="cf">do</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="ex">...</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="cf">done</span> <span class="op">&lt;</span> <span class="st">&quot;</span><span class="va">$infofile</span><span class="st">&quot;</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="co"># 一定要使用全路径命令</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Remove From                   To</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="ex">/bin/mv</span> <span class="st">&quot;</span><span class="va">$TrashPath</span><span class="st">/</span><span class="va">$filename</span><span class="st">&quot;</span> <span class="st">&quot;</span><span class="va">$path</span><span class="st">&quot;</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="ex">/bin/rm</span> <span class="st">&quot;</span><span class="va">$infofile</span><span class="st">&quot;</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="co"># 输出提示信息</span></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span> <span class="st">&quot;recover </span><span class="va">$filename</span><span class="st"> to </span><span class="va">$path</span><span class="st">&quot;</span></span></code></pre></div>
+<p>为什么这里的 <code>rm</code> 和 <code>mv</code> 要使用全路径（加 <code>/bin</code>）而不是直接使用 <code>rm</code> 和 <code>mv</code>？这是为了避免使用错误的命令。后面会有介绍。赋予脚本可执行权限，然后使用。</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> chmod u+x ~/.scripts/recover.sh</span></code></pre></div>
+<h2 id="使用命令别名">使用命令别名</h2>
+<p>我们最开始的目标是防止自己误删文件导致后悔不已，可是现在的脚本是 mv2trash.sh 和 recover.sh ，我们基本不会使用这种长命令，所以接下来配置命令别名：打开自己的 Shell 配置文件 —— 我用的是 Zsh 所以配置的是 ~/.zshrc ，如果你使用的是 Bash，配置的是应该是 ~/.bashrc 。如果不知道自己的是什么 Shell ，可以输入 <code>echo $SHELL</code> ，看输出结果。</p>
+<p>我使用 VIM 配置 .zshrc 所以操作是：进入 VIM 后，按 <kbd>Shift</kbd>+<kbd>g</kbd>转到最后一行，然后输入 <kbd>o</kbd> ，输入下面的别名，按 <kbd>Esc</kbd> 键，然后输入 <code>:wq</code> ，回车 —— 完成保存退出。在命令行上输入 <code>source ~/.zshrc</code> 立即生效。</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> vim ~/.zshrc</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="co"># 这是别名</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="bu">alias</span> rm=<span class="va">$HOME</span>/.scripts/mv2trash.sh</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="bu">alias</span> rrm=<span class="va">$HOME</span>/.scripts/recover.sh</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> source ~/.zshrc</span></code></pre></div>
+<p>完成别名，接下来我们使用 的<code>rm</code> 就是自己的脚本，<code>rrm</code> 是恢复命令。如果想使用系统的删除命令直接删除某个文件而不是挪到垃圾箱怎么办？简单 —— 使用全路径，就是 <code>/bin/rm file</code> 。这就是为啥上面的脚本要使用全路径。</p>
+<h1 id="后话">后话</h1>
+<p>其实这个脚本还是可写很多，例如我还实现了脚本的日志 —— 不过我看了一下现在字数非常多，没心思再写下去。此外，如果对自己写的脚本不满意，可以使用软件 trash-cli 。这是大佬实现的命令行垃圾箱，不过我没用过，应该比自己写的好一点。很多 Linux 发行版都可以直接安装。使用说明推荐使用 <code>man trash-cli</code> 或者 <code>trash-cli --help</code> 查看 —— 当然，我没用过，不知道怎么样，自己的够用了。</p>
+<p>后面打算写写 VIM 语言 —— 分享分享 VIM 这个被说的神乎其神的编辑器怎么入门。</p>
+</div>
+
+  <nav class="float-nav" aria-label="快捷导航">
+  <button type="button" class="fn-btn" id="fn-list" title="返回列表" aria-label="返回列表">
+    
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+       <line x1="8" y1="6" x2="21" y2="6"/>
+       <line x1="8" y1="12" x2="21" y2="12"/>
+       <line x1="8" y1="18" x2="21" y2="18"/>
+       <circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>
+    </svg>
+  </button>
+  <button type="button" class="fn-btn" id="fn-top" title="回到顶部" aria-label="回到顶部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 15 12 9 18 15"/>
+        </svg>
+      </button>
+      <button type="button" class="fn-btn" id="fn-bottom" title="回到底部" aria-label="回到底部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+    </nav>
+
+  <nav class="post-nav">
+    
+      <a class="prev" href="/posts/%e5%a5%bd%e7%8e%a9%e7%9a%84%e5%91%bd%e4%bb%a4%e8%a1%8c%e5%b7%a5%e5%85%b7/"><span class="label">← 上一篇</span><span class="title">好玩的命令行工具</span></a>
+    
+    
+      <a class="next" href="/posts/%e6%9e%81%e7%ae%80-VIM-%e5%85%a5%e9%97%a8/"><span class="label">下一篇 →</span><span class="title">极简 VIM 入门</span></a>
+    
+  </nav>
+</article>
+
+<aside id="toc-panel" class="toc-panel" aria-hidden="true">
+  <button id="toc-toggle" class="toc-toggle" title="目录">目录</button>
+  <nav class="toc-body"></nav>
+</aside>
+
+
+</main>
+<footer class="site-footer">
+  <span>© chunshuyumao</span>
+  <a href="/rss.xml">RSS</a>
+</footer>
+<script src="/js/theme.js"></script>
+<script src="/js/code-copy.js"></script>
+<script src="/js/toc.js"></script>
+<script src="/js/float-nav.js"></script>
+
+</body>
+</html>

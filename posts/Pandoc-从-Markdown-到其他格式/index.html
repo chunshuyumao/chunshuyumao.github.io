@@ -1,0 +1,810 @@
+
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pandoc: 从 Markdown 到其他格式 · 椿树与猫</title>
+
+<link rel="canonical" href="https://chunshuyumao.github.io/posts/Pandoc-%e4%bb%8e-Markdown-%e5%88%b0%e5%85%b6%e4%bb%96%e6%a0%bc%e5%bc%8f/">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/highlight.css">
+<link rel="alternate" type="application/rss+xml" href="/rss.xml">
+<script>
+(function(){var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark';})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">椿树与猫</a>
+  <nav>
+    <a href="/archives/">归档</a>
+    <a href="/tags/">标签</a>
+    <a href="/search/">搜索</a>
+    <button id="theme-toggle" title="切换主题">◐</button>
+  </nav>
+</header>
+<main>
+
+  
+<article class="post">
+  <h1>Pandoc: 从 Markdown 到其他格式</h1>
+  <div class="meta">
+    <time datetime="2022-11-20">2022年11月20日</time>
+    · <a class="tag" href="/tags/Pandoc/">Pandoc</a> <a class="tag" href="/tags/Markdown/">Markdown</a> 
+  </div>
+
+  <details class="toc-mobile">
+    <summary>目录</summary>
+    <nav class="toc-body"></nav>
+  </details>
+
+  <div class="prose"><h1 id="前言">前言</h1>
+<p><a href="https://markdown.com.cn/">Markdown</a> 是一种轻量级的标记语言，可以在纯文本文档中添加格式化元素。Markdown 最大的特点就是专注于文字，而且因为纯文本格式，可以纳入版本管理。日常使用的 DOCX 格式是二进制格式，没法进行版本管理。纯文本意味着只要是一个编辑器便可以打开并对 Markdown 进行编辑和查看。</p>
+<blockquote>
+<p>二进制无法进行版本管理指的是，无法查看版本之间的区别，并非直接加入版本管理。</p>
+</blockquote>
+<p>写作的时候，可以先使用 Markdown 进行写作，然后转换成其他需要的格式，实现一个文件满足多种格式，避免一点点修改原格式。转换格式必不可少 <a href="https://Pandoc.org">Pandoc</a> ，一款支持多格式转换的工具。现在很多的 Markdown 编辑器基本依赖的就是 Pandoc。了解如何使用 Pandoc 可以控制自己的 Markdown 输出格式，更随心所欲。之前自己使用 <a href="https://Zettlr.com">Zettlr</a>，Zettlr 帮解决了大部分的 Pandoc 问题，所以没有太在意 Pandoc。现在从 Zettlr 脱离出来，开始探究 Pandoc 的使用。由此，今天就是要对 Pandoc 做一个介绍，主要针对的是如何配合 Markdown 转化成 DOCX 格式和 HTML 格式。前者一般是学生必须的格式，所以必须得介绍；后者是用 Markdown 写作时的日常预览。</p>
+<h1 id="pandoc-安装">Pandoc 安装</h1>
+<p><a href="https://Pandoc.org">Pandoc</a> 被称作文件格式转换的瑞士军刀，非常锐利简便，如果对细节要求不高，一般来说一行命令就可以完成许多格式之间的转换。介绍过 Markdown 的，基本都会说到 Pandoc，似乎这两者便是天生的一对。</p>
+<p>Pandoc 是一个命令行工具，所以下载、安装之后是无法打开图形界面的，甚至看不到命令行界面。<a href="https://pandoc.org/installing.html">官网</a> 有介绍如何进行安装，不过我更喜欢在 <a href="https://github.com/jgm/pandoc/releases/latest">GitHub</a> 上直接下载。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120095003.png" alt="GitHub 上最新的 Pandoc 对应各个系统的软件包" />
+<figcaption aria-hidden="true">GitHub 上最新的 Pandoc 对应各个系统的软件包</figcaption>
+</figure>
+<p>安装完之后需要进行环境变量的设置，方便在命令行打开。如果使用官网推荐的方式进行安装，即使用包管理器安装，一般在命令行上可以直接运行，只需要打开命令行即可。在 Linux 和 MacOS 上可以找一个叫做终端(Terminal)的软件，点击即可进入命令行模式；在 Windows 系统上则可选择 CMD 或者 Powershell。Pandoc 导出 DOCX 文件格式使用 Powershell 有毛病，会出现乱码，所以推荐使用 CMD。因此 Windows 系统可以打开搜索找到叫做 <code>命令行</code> 的软件，打开即可。</p>
+<p>打开命令行之后在命令行上输入 <code>pandoc --version</code> (Windows 系统使用的 Pandoc 命令是 <code>pandoc.exe --version</code>，后面所有指令在 Windows 上都写作 <code>pandoc.exe</code> 而非 <code>pandoc</code>)出现类似以下的界面则表示没问题：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120100023.png" alt="Pandoc 安装成功" />
+<figcaption aria-hidden="true">Pandoc 安装成功</figcaption>
+</figure>
+<h2 id="环境变量配置">环境变量配置</h2>
+<p>如果得到的提示是 <code>某某命令找不到(Not Found)</code> 或者 <code>未知命令</code> 这类错误，那说明环境没有配好，比如手动到 GitHub 下载。如果是手动下载，下载后的包需要解压缩(zip, tar.gz)，解压之后放到指定的地方，然后进行环境变量的配置。</p>
+<h3 id="linux-配置">Linux 配置</h3>
+<p>在 Linux 上可以放到 <code>~/.local/bin/</code> 文件夹里面。首先打开命令行，输入 <code>ls ~/.local/bin</code> 查看路径是否存在。如果提示:</p>
+<blockquote>
+<p>命令行中需要输入的命令会使用 <code>$</code> 标注起来，没有其他说明默认非 <code>$</code> 开头的都是命令的输出结果。</p>
+</blockquote>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ls ~/.local/bin</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ls:</span> cannot access <span class="st">&#39;/home/chunshuyumao/.local/bin&#39;</span>: No such file or directory</span></code></pre></div>
+<p>类似的错误提示，说明你的路径下没有这些文件夹。这时候可以输入 <code>mkdir -p ~/.local/bin</code>，直接创建多级文件夹。找到自己下载的 Pandoc 的压缩包，一般是 <code>tar.gz</code> 结尾。然后 <code>ls</code> 确实有这个文件，输入 <code>tar</code> 指令进行解压。如下:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ls</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">Desktop</span>    Downloads   Music          Pictures  Templates  Zotero</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">Documents</span>  miniconda3  pandoc.tar.gz  Public    Videos</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> tar <span class="at">-zxvf</span> pandoc.tar.gz <span class="at">-C</span> ~/.local/bin</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pandoc</span></span></code></pre></div>
+<p>其中 <code>-C</code> 表示解压的位置。在自己的命令行配置文件 <code>.bashrc</code> 中写下 <code>PATH=$HOME/.local/bin:$PATH</code> ，关闭命令行，重新打开试试 <code>pandoc --version</code>。</p>
+<blockquote>
+<p>如果使用的其他的 Shell，例如 Zsh、Ksh 等，就需要在特定的配置文件 <code>.zshrc</code> 和 <code>.kshrc</code> 进行配置。</p>
+</blockquote>
+<p>如果进行这些配置之后还是出现错误，那请重头开始。</p>
+<h3 id="windows-配置">Windows 配置</h3>
+<p>如果是 Windows，直接解压放到任何一个目录，比如放到 <code>D:\Applications\Pandoc</code> 文件夹。打开 <code>系统属性</code> 界面，可以使用 Windows 自带的搜索直接搜 <code>系统属性</code> 几个大字。打开之后选择 <code>高级-&gt;环境变量-&gt;系统变量-&gt;Path(或者PATH)</code> ，双击 <code>Path</code> 选择新建，输入自己的 Pandoc 放到的位置，选择确定即可。</p>
+<h1 id="pandoc-使用">Pandoc 使用</h1>
+<p>安装好 Pandoc 之后就可以进行简单的使用了，接下来我会使用 Linux 进行演示，但是所有操作在 Windows 的 CMD 上一样适用。</p>
+<p>首先创建一个 Markdown 文件作为演示，文件拓展名是 <code>.md</code>。以下是用于演示的 Markdown 文件的内容：</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu"># Markdown 语法</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>*拉丁文斜体* 正字</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>**着重加粗** 无所谓</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>***拉丁文斜体加粗*** 无所谓的正字</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="at">&gt;</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; 子曰：我没说过</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="at">&gt;</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Markdown</span><span class="co">](https://markdown.com.cm)</span> 网址</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="al">![高清大图](https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120110320.png)</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span>姓名<span class="pp">|</span>学号<span class="pp">|</span>年龄<span class="pp">|</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="pp">|:----:|:----:|:----:|</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span>张三<span class="pp">|</span>001<span class="pp">|</span>18<span class="pp">|</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span>李四<span class="pp">|</span>003<span class="pp">|</span>17<span class="pp">|</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span>王五<span class="pp">|</span>004<span class="pp">|</span>18<span class="pp">|</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>: 花名单</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a><span class="fu">## 二级标题</span></span></code></pre></div>
+<p>打开命令行，确认路径下有我们的 Markdown 文件。然后进行转化。转化时输出文件用 <code>-o outout.format</code> 表示，<code>-o</code> 是 <code>--output</code> 的缩写。</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ls</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">test.md</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc test.md <span class="at">-o</span> test.html</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc test.md <span class="at">-o</span> test.docx</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ls</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="ex">test.md</span> test.html test.docx</span></code></pre></div>
+<blockquote>
+<p>完整写法应该是 <code>pandoc --from markdown --to html test.md -o test.html</code>. 如果不指定类型，Pandoc 会通过扩展名自动判断。转换到 DOCX的完整写法是 <code>pandoc --from markdown --to docx test.md -o test.html</code>。也可以使用更短的命令 <code>pandoc -f markdown -t html test.md -o test.html</code></p>
+</blockquote>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120111452.gif" alt="动图演示" />
+<figcaption aria-hidden="true">动图演示</figcaption>
+</figure>
+<p>使用 WPS 或者 Office 打开 DOCX 文件查看，效果好像还行。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120111820.png" alt="Markdown 转换成的 DOCX 文件" />
+<figcaption aria-hidden="true">Markdown 转换成的 DOCX 文件</figcaption>
+</figure>
+<p>同理使用 浏览器打开 HTML 文件。平心而论，很丑，丑的不行，根本看不下去。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120112104.png" alt="Markdown 转换成的 HTML 文件" />
+<figcaption aria-hidden="true">Markdown 转换成的 HTML 文件</figcaption>
+</figure>
+<p>这不全怪 Pandoc，是我们的操作有问题。因为有些格式不止由一个 Markdown 文件生成，而是多个文件组合。如果转换成 HTML 只使用一个文件，我们需要告诉 Pandoc 我们只需要一个文件，所以转换成 HTML 的正确操作应该是：</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc <span class="at">-s</span> test.md <span class="at">-o</span> test.html</span></code></pre></div>
+<p>命令中的 <code>-s</code> 是 <code>--standalone</code> 的缩写，表示单文件模式，不需要多个源文件组合。再看看转换之后的文件：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120112602.png" alt="使用单文件模式转换成 HTML 格式" />
+<figcaption aria-hidden="true">使用单文件模式转换成 HTML 格式</figcaption>
+</figure>
+<p>这次的转换就很好看了。我开了暗夜模式所以网页看起来是黑的，其实是白的。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120112732.png" alt="正常情况下的预览" />
+<figcaption aria-hidden="true">正常情况下的预览</figcaption>
+</figure>
+<p>转换成 DOCX 的时候也需要单文件模式，但是 Pandoc 默认加上了。默认的 HTML 模板其实蛮好看，没啥需要改的。仔细看，转换单文件模式的 HTML 时，命令行还出现了这样的提示：</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc <span class="at">-s</span> test.md <span class="at">-o</span> test.html</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">[WARNING]</span> This document format requires a nonempty <span class="op">&lt;</span>title<span class="op">&gt;</span> element.</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="ex">Defaulting</span> to <span class="st">&#39;test&#39;</span> as the title.</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="ex">To</span> specify a title, use <span class="st">&#39;title&#39;</span> in metadata or <span class="at">--metadata</span> title=<span class="st">&quot;...&quot;</span>.</span></code></pre></div>
+<p>这提示我们可以给文件加一个标题，语法是 <code>--metadata title="标题"</code>。可以用 <code>-M</code> 代替冗长的 <code>--metadata</code> 命令，在命令行加。我们试试：</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc <span class="at">-s</span> <span class="at">-M</span> title=<span class="st">&quot;Convert from Markdown to HTML&quot;</span> test.md <span class="at">-o</span> test.html</span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120113424.png" alt="添加标题" />
+<figcaption aria-hidden="true">添加标题</figcaption>
+</figure>
+<p>可以看到，渲染的网页给我们添加了标题:</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120113457.png" alt="网页添加标题" />
+<figcaption aria-hidden="true">网页添加标题</figcaption>
+</figure>
+<p>同理转换成 DOCX 看看：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120113702.png" alt="DOCX 添加标题" />
+<figcaption aria-hidden="true">DOCX 添加标题</figcaption>
+</figure>
+<p>只是使用基本的语法到这里就差不多了，要使用其他功能就需要继续往下看。</p>
+<h1 id="pandoc-进阶">Pandoc 进阶</h1>
+<p>进阶部分我们会介绍如何使用 Pandoc 进行文献引用、链接，自动给标题标号、分章节，修改链接格式，甚至图片、表格、公式交叉引用、导出格式等等，也会使用到其他的工具，到时会细说。</p>
+<h2 id="文献引用">文献引用</h2>
+<p>这里的引用(citation)指的是写论文时的参考文献，与 <code>&gt;</code> 代表的直接引用名人名言不同。可以在官网上看到有关引用的介绍。有什么问题最好也是官网查看，到处在网上搜属实是下下策。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120124611.png" alt="官网上对引用的介绍" />
+<figcaption aria-hidden="true">官网上对引用的介绍</figcaption>
+</figure>
+<p>从官网上了解到，想要引用需要：</p>
+<ol type="1">
+<li>包含引用的文件，比如我们的论文 Markdown 格式。</li>
+<li>参考文献(bibliography)源文件，可以是参考文献文件，也可以使用 <code>-M</code> 标注。用 <code>-M</code> 标注太低级了，后面的演示会直接使用 <a href="https://www.Zotero.org">Zotero</a> 导出的文献库。</li>
+<li>CSL 引用格式文件。这是可选的。</li>
+<li>使用 <code>--citeproc</code> 进行参考文献的引用处理。</li>
+</ol>
+<p>参考文献格式有多个类别，可查看下表。Pandoc 处理参考文献时会把其他格式转换成 JSON ，所以为了简便可以直接使用 JSON 格式，少了中间商。那就准备文献库吧。</p>
+<table>
+<caption>参考文献格式</caption>
+<thead>
+<tr>
+<th style="text-align: center;">格式</th>
+<th style="text-align: center;">扩展名</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">BibLaTex</td>
+<td style="text-align: center;">.bib</td>
+</tr>
+<tr>
+<td style="text-align: center;">BibTex</td>
+<td style="text-align: center;">.bibtex</td>
+</tr>
+<tr>
+<td style="text-align: center;">CSL JSON</td>
+<td style="text-align: center;">.json</td>
+</tr>
+<tr>
+<td style="text-align: center;">CSL YAML</td>
+<td style="text-align: center;">.yaml</td>
+</tr>
+<tr>
+<td style="text-align: center;">RIS</td>
+<td style="text-align: center;">.ris</td>
+</tr>
+</tbody>
+</table>
+<h3 id="从-zotero-中导出文献库">从 Zotero 中导出文献库</h3>
+<p>导出文献库需要下载 Zotero 作为文献管理器，然后需要的文献放到 Zotero 中。Zotero 是一个大命题，这里不会过多介绍，如有兴趣可以看看之前写的文章 {% post_link Zotero文献管理插件安装 %}。安装 <a href="https://retorque.re/zotero-better-bibtex/">Better BibTex for Zotero</a> 插件方便使用 <code>citationkey</code>。<code>citationkey</code> 是 Pandoc 实现引用的关键东东，就像 DOI(digital object unique identifier，数字对象唯一标识符) 一样，每一篇文献都有一个对应的 <code>citationkey</code>，独一无二。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120130813.png" alt="citationkey" />
+<figcaption aria-hidden="true">citationkey</figcaption>
+</figure>
+<p>安装好插件之后就要导出文献库。Zotero 里打开 <code>文件(File) -&gt; 导出库(Export Library)</code>，选择 <code>Better CSL JSON</code> 格式，然后勾选 <code>保持更新(Keep updated)</code>，<code>OK</code> 即可。如果没有这个格式，建议看看是不是没有安装 Better BibTex 这个插件。保存到一个指定目录，我保存到 <code>/home/chunshuyumao/Documents/Pandoc/ZoteroLibrary.json</code>，后面要用到。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202211161958383.png" alt="选择导出文献库" />
+<figcaption aria-hidden="true">选择导出文献库</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202211162000373.png" alt="选择格式，保持更新" />
+<figcaption aria-hidden="true">选择格式，保持更新</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202211162011533.png" alt="保存到某个目录" />
+<figcaption aria-hidden="true">保存到某个目录</figcaption>
+</figure>
+<p>文献库是一个 JSON 格式的文件，可以打开瞧瞧。下面展示的是文件中的信息，截了一篇文献的信息。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202211162045423.png" alt="一篇文献的引用信息" />
+<figcaption aria-hidden="true">一篇文献的引用信息</figcaption>
+</figure>
+<p>Pandoc 识别引用的语法是 <code>[@citationkey]</code>。意思是在 Markdown 文件中引用一篇文献需要这样写：</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>这是文章内容，巴拉巴拉巴拉。研究<span class="co">[</span><span class="ot">@AlfredRodrigo-1702</span><span class="co">]</span>认为巴拉巴拉巴拉。</span></code></pre></div>
+<p>Pandoc 渲染之后自动标号，而且在后面生成了参考文献。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202211162058293.png" alt="Pandoc 渲染后" />
+<figcaption aria-hidden="true">Pandoc 渲染后</figcaption>
+</figure>
+<p>需要注意的是，如果没有给 Pandoc 指定文献格式(Citation Style language，CSL) ，Pandoc 默认使用 Chicago Manual of Style。格式可以到 Zotero 中下载。一般来说，国内使用的是国标(GB)，至于哪个版本就看需求了，我一般用 2005 年的 numeric. 下载之后的 CSL 文件在 Zotero 安装位置下的 styles 文件夹。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202211162108573.png" alt="下载格式" />
+<figcaption aria-hidden="true">下载格式</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202211162111253.png" alt="CSL 位置" />
+<figcaption aria-hidden="true">CSL 位置</figcaption>
+</figure>
+<p>复制想要用的 CSL 文件到某个位置，这里复制到和文献库同一位置，即 <code>/home/chunshuyumao/Documents/Pandoc</code>。</p>
+<h3 id="使用引用">使用引用</h3>
+<p>准备好文献库，在我们的 Markdown 文件中添加以下行：</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">## 二级标题</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>这里即将引用一篇文献<span class="co">[</span><span class="ot">@DefiningCellTypes</span><span class="co">]</span>。是的没错。</span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120133037.png" alt="全文如上" />
+<figcaption aria-hidden="true">全文如上</figcaption>
+</figure>
+<p>Pandoc 将 Markdown 转换到 HTML 并使用引用，除了文献库和 CSL 文件，还需要加上 <code>--citeproc</code> 进行处理，所以语法如下：</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc <span class="at">-s</span> <span class="at">-M</span> title=<span class="st">&quot;Convert from Markdown to HTML&quot;</span> <span class="at">--citeproc</span> <span class="at">--bibliography</span> /path/to/lib.json <span class="at">--csl</span> /path/to/style.csl test.md <span class="at">-o</span> test.html</span></code></pre></div>
+<p>上面的命令行太长，我们可以使用换行，让它看起来更正常一点：</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc <span class="at">-s</span> <span class="dt">\</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> title=<span class="st">&quot;Convert from Markdown to HTML&quot;</span> <span class="dt">\</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--citeproc</span> <span class="dt">\</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--bibliography</span> /path/to/lib.json <span class="dt">\</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--csl</span> /path/to/style.csl <span class="dt">\</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  test.md <span class="dt">\</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">-o</span> test.html</span></code></pre></div>
+<p>这样看起来舒服多了。同理，把 <code>test.html</code> 换成 <code>test.docx</code> 就可以生成 DOCX 格式了。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120133530.png" alt="命令行转换" />
+<figcaption aria-hidden="true">命令行转换</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120133641.png" alt="HTML 格式效果" />
+<figcaption aria-hidden="true">HTML 格式效果</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120133758.png" alt="DOCX 格式效果" />
+<figcaption aria-hidden="true">DOCX 格式效果</figcaption>
+</figure>
+<p>初步完成了引用，写论文一般要求引用可以点击跳转。这个也可以做到，只需要添加 <code>-M link-citations=true</code>。</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc <span class="at">-s</span> <span class="dt">\</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> title=<span class="st">&quot;Convert from Markdown to HTML&quot;</span> <span class="dt">\</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> link-citations=true <span class="dt">\</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--citeproc</span> <span class="dt">\</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--bibliography</span> /path/to/lib.json <span class="dt">\</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--csl</span> /path/to/style.csl <span class="dt">\</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>  test.md <span class="dt">\</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">-o</span> test.html</span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120134937.gif" alt="动图演示点击跳转" />
+<figcaption aria-hidden="true">动图演示点击跳转</figcaption>
+</figure>
+<p>这里有个毛病，点击跳转的 DOCX 文件在 WPS Office 中没办法跳转，但在 Microsoft Office 中没问题。可能使用的 Linux 版 WPS 有问题，因为手机版也可以跳转。</p>
+<h2 id="自动给标题标号">自动给标题标号</h2>
+<p>处理完文献我们希望，导出的 HTML 和 DOCX 的标题自动给标题标号，这种东西没必要手动操作，直接让 Pandoc 处理。查看官网，想让 Pandoc 标号只需要添加一行命令 <code>-N</code> 或者 <code>--number-sections</code>。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120135849.png" alt="自动标号" />
+<figcaption aria-hidden="true">自动标号</figcaption>
+</figure>
+<p>好家伙，叠 Buff 开始：</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc <span class="at">-s</span> <span class="dt">\</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> title=<span class="st">&quot;Convert from Markdown to HTML&quot;</span> <span class="dt">\</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> link-citations=true <span class="dt">\</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">-N</span> <span class="dt">\</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--citeproc</span> <span class="dt">\</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--bibliography</span> /path/to/lib.json <span class="dt">\</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">--csl</span> /path/to/style.csl <span class="dt">\</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>  test.md <span class="dt">\</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">-o</span> test.html</span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120140103.png" alt="自动标号成功" />
+<figcaption aria-hidden="true">自动标号成功</figcaption>
+</figure>
+<p>后面我会用 HTML 演示，DOCX 和 HTML 差不多，有区别时我才会单独拎出 DOCX，否则操作共享。</p>
+<h2 id="交叉引用">交叉引用</h2>
+<p>写论文不免使用图片、公式和表格，特别是 <code>如图几</code> 这类的语句。如果原本你有三张图，并且已经标好号了，论文内有五个 <code>如图几</code>。不想你又在开头添加一张图片。这时候你需要更改所有的 <code>如图几</code>，因为在开头添加图片就把原来的标号顺序全都弄错了。为了避免这种情况，我们一般选择交叉引用。坏消息是 Markdown 和 Pandoc 都不支持交叉引用，好消息是有一个 Pandoc 插件可以支持。这个插件就是 <a href="https://github.com/lierdakil/pandoc-crossref">Pandoc-crossref</a>。</p>
+<h3 id="下载-pandoc-crossref">下载 Pandoc-crossref</h3>
+<p>先到 <a href="https://github.com/lierdakil/pandoc-crossref/releases">GitHub</a> 下载 Pandoc-crossref。注意下载时版本对应，看看自己的 Pandoc 是什么版本，使用 <code>pandoc --version</code> 查看。我的是 <code>2.19.2</code> 可以直接下载最新的 Pandoc-crossref。不同版本编译的 Pandoc-crossref 一般不能交叉使用。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120142401.png" alt="Pandoc-crossref 下载" />
+<figcaption aria-hidden="true">Pandoc-crossref 下载</figcaption>
+</figure>
+<p>下载完成后建议和 Pandoc 放一起方便管理。如果使用的是不同的目录，比如你不愿把它们放到一起，那请记住位置，并为 Pandoc-crossref 设置环境变量，否则下面使用 Pandoc-crossref 需要带上全路径。</p>
+<blockquote>
+<p>全路径指的是，把文件的绝对路径写上。配置环境变量本质上就是免了写全路径。</p>
+</blockquote>
+<h3 id="使用-pandoc-crossref">使用 Pandoc-crossref</h3>
+<p>可以查看 Pandoc-crossref 的 <a href="https://lierdakil.github.io/pandoc-crossref/">用法</a> 。这里我会说明基本用法。首先是最常用的图片引用，语法如下：</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="al">![图片注释](图片路径)</span>{#fig:id}</span></code></pre></div>
+<p>正文中使用引用只需用 <code>[@fig:id]</code> 即可。格式和参考文献的引用一样，参考文献由 <code>--citeproc</code> 处理，为了避免 Pandoc 把交叉引用当作参考文献解析，我们需要在使用 <code>--citeproc</code> 之前使用 pandoc-crossref, 命令行语法为 <code>--filter pandoc-crossref</code>。<code>id</code> 是一个拉丁字母的组合，不可使用中文、数字和下标等等。如下为图示:</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120143501.png" alt="图片引用" />
+<figcaption aria-hidden="true">图片引用</figcaption>
+</figure>
+<p>注意，一定要在使用 <code>--citeproc</code> 之前使用 pandoc-crossref。</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc <span class="at">-s</span> <span class="dt">\</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> title=<span class="st">&quot;Convert from Markdown to HTML&quot;</span> <span class="dt">\</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> link-citations=true <span class="dt">\</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">-N</span> <span class="dt">\</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--filter</span> pandoc-crossref <span class="dt">\</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--citeproc</span> <span class="dt">\</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">--bibliography</span> /path/to/lib.json <span class="dt">\</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">--csl</span> /path/to/style.csl <span class="dt">\</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>  test.md <span class="dt">\</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">-o</span> test.html</span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120143827.png" alt="导出效果" />
+<figcaption aria-hidden="true">导出效果</figcaption>
+</figure>
+<p>Pandoc 渲染引用的图片标号用 <code>fig.</code> 代替，并在图片注释前添加 <code>Figure.</code>。中文写作想使用 <code>图</code> 而不是 <code>fig</code> 怎么办？添加 <code>-M figPrefix="图"</code>。</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc <span class="at">-s</span> <span class="dt">\</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> title=<span class="st">&quot;Convert from Markdown to HTML&quot;</span> <span class="dt">\</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> link-citations=true <span class="dt">\</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">-N</span> <span class="dt">\</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> figPrefix=<span class="st">&quot;图&quot;</span> <span class="dt">\</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--filter</span> pandoc-crossref <span class="dt">\</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">--citeproc</span> <span class="dt">\</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">--bibliography</span> /path/to/lib.json <span class="dt">\</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">--csl</span> /path/to/style.csl <span class="dt">\</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>  test.md <span class="dt">\</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">-o</span> test.html</span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120145040.png" alt="修改前缀" />
+<figcaption aria-hidden="true">修改前缀</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120144908.png" alt="修改引用的前缀" />
+<figcaption aria-hidden="true">修改引用的前缀</figcaption>
+</figure>
+<p>想把图注释中的 <code>Figure</code> 也改中文？野心不小嘛，添加 <code>-M figureTitle="图"</code>。同理，公式、表格的用法也一样，甚至还有章节、列表的引用，见下表：</p>
+<div>
+<p><img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120145251.png" /></p>
+<p><img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120145517.png" /></p>
+Pandoc-crossref 支持的交叉引用(部分)
+<div>
+<p>在 Markdown 文件中添加如下引用：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120153534.png" alt="使用交叉引用" />
+<figcaption aria-hidden="true">使用交叉引用</figcaption>
+</figure>
+<p>命令行输入</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc <span class="at">-s</span> <span class="dt">\</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> title=<span class="st">&quot;Convert from Markdown to HTML&quot;</span> <span class="dt">\</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> link-citations=true <span class="dt">\</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> figPrefix=<span class="st">&quot;图&quot;</span> <span class="dt">\</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> figureTitle=<span class="st">&quot;图&quot;</span> <span class="dt">\</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> tblPrefix=<span class="st">&quot;表&quot;</span> <span class="dt">\</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> tableTitle=<span class="st">&quot;表&quot;</span> <span class="dt">\</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> eqnPrefix=<span class="st">&quot;公式&quot;</span> <span class="dt">\</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">-N</span> <span class="dt">\</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--filter</span> pandoc-crossref <span class="dt">\</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--citeproc</span> <span class="dt">\</span></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">--bibliography</span> /path/to/lib.json <span class="dt">\</span></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">--csl</span> /path/to/style.csl <span class="dt">\</span></span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>  test.md <span class="dt">\</span></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">-o</span> test.html</span></code></pre></div>
+<p>效果如 <code>交叉引用1</code> 和 <code>交叉引用2</code>。想必有人发现不同了，图 2 的表格和图片都标上了 <code>1.1</code> 表示第一章的第一张图，而图 1 没有。这是因为我加了分章节 <code>-M chapters=ture</code>，这样图片和公式可以按照章节(其实就是标题)来划分，且第一张图的数学公式没有渲染。这个不急，后面会说怎么渲染数学公式。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120152620.png" alt="交叉引用1" />
+<figcaption aria-hidden="true">交叉引用1</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120152413.png" alt="交叉引用2" />
+<figcaption aria-hidden="true">交叉引用2</figcaption>
+</figure>
+<p>至此，交叉引用已经完成了，该解决数学公式了。</p>
+<h2 id="数学公式">数学公式</h2>
+<p>Pandoc 渲染数学公式需要借助外力。Pandoc 渲染数学公式需要显式指定渲染引擎。如下</p>
+<ol type="1">
+<li>mathjax</li>
+<li>mathml</li>
+<li>webtex</li>
+<li>katex</li>
+<li>gladtex</li>
+</ol>
+<p>这几个有好有坏，看个人取舍，我一般使用 MathJax，这个引擎渲染的范围广一点，使用的也比较多。至于语法，添加 <code>--mathjax</code> 即可。还可以添加网址，例如 <code>--mathjax=URL</code>。为什么还要有网址？因为这东东是“外力”，Pandoc 不自带，它会调用内置的网址。由于这些网址都是国外的，所以很不幸可能会慢，大概率会慢，很慢。那怎么解决？其实只需下载一份 JavaScript 文件保存即可。当渲染的时候，提供路径到保存的引擎文件，没有借助网络进行渲染。</p>
+<p>到 <a href="https://sourceforge.net/projects/mathjax.mirror/">SourceForge</a> 下载 MathJax 压缩包，解压之后重命名为 <code>MathJax</code> 并移动到某一个文件夹，可以放到 <code>/home/chunshuyumao/Documents/Pandoc/</code> 。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120155048.png" alt="SourceForge" />
+<figcaption aria-hidden="true">SourceForge</figcaption>
+</figure>
+<p>放好之后使用指定位置，现在我们的命令行如下：</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc <span class="at">-s</span> <span class="dt">\</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> title=<span class="st">&quot;Convert from Markdown to HTML&quot;</span> <span class="dt">\</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> link-citations=true <span class="dt">\</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> figPrefix=<span class="st">&quot;图&quot;</span> <span class="dt">\</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> figureTitle=<span class="st">&quot;图&quot;</span> <span class="dt">\</span></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> tblPrefix=<span class="st">&quot;表&quot;</span> <span class="dt">\</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> tableTitle=<span class="st">&quot;表&quot;</span> <span class="dt">\</span></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> eqnPrefix=<span class="st">&quot;公式&quot;</span> <span class="dt">\</span></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">-N</span> <span class="dt">\</span></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--mathjax</span><span class="op">=</span>/home/chunshuyumao/Documents/Pandoc/MathJax/es5/tex-mml-chtml.js <span class="dt">\</span></span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--filter</span> pandoc-crossref <span class="dt">\</span></span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">--citeproc</span> <span class="dt">\</span></span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">--bibliography</span> /path/to/lib.json <span class="dt">\</span></span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">--csl</span> /path/to/style.csl <span class="dt">\</span></span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>  test.md <span class="dt">\</span></span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">-o</span> test.html</span></code></pre></div>
+<p>不下载其实也可以用，就是看个人网络问题。如果不下载，就只需要加 <code>--mathjax</code>。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120155705.png" alt="数学公式渲染" />
+<figcaption aria-hidden="true">数学公式渲染</figcaption>
+</figure>
+<h2 id="论文-docx-模板">论文 DOCX 模板</h2>
+<p>刚开始时我们就发现生成的 DOCX 好像不咋地，且写论文一般有要求，例如字号、字体等，靠 Pandoc 默认的模板很难满足需求，我们需要自己的模板。Pandoc 考虑到了，提供 <code>reference-doc</code> 引入模板。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120160438.png" alt="reference-doc 引入 DOCX 模板" />
+<figcaption aria-hidden="true">reference-doc 引入 DOCX 模板</figcaption>
+</figure>
+<h3 id="导出-pandoc-默认模板">导出 Pandoc 默认模板</h3>
+<p>首先导出 Pandoc 模板，它预设了很多格式，直接修改即可。使用 Windows 系统需要注意，这一步的导出只能使用 CMD，不可使用 Powershell，后者会出现乱码。在命令行中输入：</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc <span class="at">--print-defatul-data-file</span> ref.docx <span class="op">&gt;</span> ref.docx</span></code></pre></div>
+<p>用 WPS 或者 Office 打开，看看预设的模板如何：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120160858.png" alt="获取模板，并打开" />
+<figcaption aria-hidden="true">获取模板，并打开</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120161032.png" alt="打开木板预览" />
+<figcaption aria-hidden="true">打开木板预览</figcaption>
+</figure>
+<p>没有表格对应的模板，所以三线表需要导出成 DOCX 后再手动进行修改。修改 DOCX 模板不在本篇文章的范围，所以大家最好自己去试。</p>
+<p>修改之后的模板也放到 <code>/home/chunshuyumao/Documents/Pandoc/</code> 下边，待会再放个大招。</p>
+<h3 id="使用自己的模板">使用自己的模板</h3>
+<p>假设已修改完模板可以使用了。这个模板只有 DOCX 使用，所以导出成 HTML 就不必加入了。语法是 <code>--reference-doc=/path/to/template.docx</code>。下面导出我们的文档看看。</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc <span class="dt">\</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> title=<span class="st">&quot;Convert from Markdown to HTML&quot;</span> <span class="dt">\</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> link-citations=true <span class="dt">\</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> figPrefix=<span class="st">&quot;图&quot;</span> <span class="dt">\</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> figureTitle=<span class="st">&quot;图&quot;</span> <span class="dt">\</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> tblPrefix=<span class="st">&quot;表&quot;</span> <span class="dt">\</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> tableTitle=<span class="st">&quot;表&quot;</span> <span class="dt">\</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> eqnPrefix=<span class="st">&quot;公式&quot;</span> <span class="dt">\</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">-N</span> <span class="dt">\</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--reference-doc</span><span class="op">=</span>/home/chunshuyumao/Documents/Pandoc/paper.docx</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>  <span class="ex">--mathjax=/home/chunshuyumao/Documents/Pandoc/MathJax/es5/tex-mml-chtml.js</span> <span class="dt">\</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">--filter</span> pandoc-crossref <span class="dt">\</span></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">--citeproc</span> <span class="dt">\</span></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">--bibliography</span> /path/to/lib.json <span class="dt">\</span></span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">--csl</span> /path/to/style.csl <span class="dt">\</span></span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>  test.md <span class="dt">\</span></span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">-o</span> test.docx</span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120161832.png" alt="按照本业论文格式改的效果" />
+<figcaption aria-hidden="true">按照本业论文格式改的效果</figcaption>
+</figure>
+<p>大功告成！现在 Pandoc 已经被驯服了。不过这还不算完善，每次要写这么长的命令，鬼才乐意。接下来就是如何优化的 Pandoc 配置。</p>
+<h2 id="优化-pandoc-配置">优化 Pandoc 配置</h2>
+<p>优化配置还得看官网。官网说我们可以使用一个 YAML 格式配置选项和 <code>metadata</code> 然后让 Pandoc 读取。YAML 是什么不用担心，就是一个标记语言，是 “YAML Ain’t a Markup Language” 的递归缩写。这是开源世界的一种玩笑，很明显这就是一个标记语言，所以实际上它叫做 “Yet Another Markup Language”。YAML 可以清晰明了地展示配置。闲话少叙，直接看这是如何使用.</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120162426.png" alt="配置" />
+<figcaption aria-hidden="true">配置</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120163224.png" alt="Pandoc 配置" />
+<figcaption aria-hidden="true">Pandoc 配置</figcaption>
+</figure>
+<p>官网上有如何配置和默认的配置信息，我们只需要修改一些即可。首先祭出我们又臭又长的命令行参数：</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc <span class="dt">\</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> title=<span class="st">&quot;Convert from Markdown to HTML&quot;</span> <span class="dt">\</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> link-citations=true <span class="dt">\</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> figPrefix=<span class="st">&quot;图&quot;</span> <span class="dt">\</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> figureTitle=<span class="st">&quot;图&quot;</span> <span class="dt">\</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> tblPrefix=<span class="st">&quot;表&quot;</span> <span class="dt">\</span></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> tableTitle=<span class="st">&quot;表&quot;</span> <span class="dt">\</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">-M</span> eqnPrefix=<span class="st">&quot;公式&quot;</span> <span class="dt">\</span></span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">-N</span> <span class="dt">\</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--reference-doc</span><span class="op">=</span>/home/chunshuyumao/Documents/Pandoc/paper.docx</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>  <span class="ex">--mathjax=/home/chunshuyumao/Documents/Pandoc/MathJax/es5/tex-mml-chtml.js</span> <span class="dt">\</span></span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">--filter</span> pandoc-crossref <span class="dt">\</span></span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">--citeproc</span> <span class="dt">\</span></span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">--bibliography</span> /path/to/lib.json <span class="dt">\</span></span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">--csl</span> /path/to/style.csl <span class="dt">\</span></span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a>  test.md <span class="dt">\</span></span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">-o</span> test.docx</span></code></pre></div>
+<h3 id="metadata-yaml-文件">MetaData YAML 文件</h3>
+<p><code>-M</code> 开头的都是 <code>metadata</code> ，所有创建一个 <code>meta.yaml</code> 文件，把它们写进去，<code>#</code> 开头的是注释，方便注释参数的作用。YAML 使用冒号而不是等号，而且冒号之后还得有一个空格。</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Pandoc-crossref</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="fu">figPrefix</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;图&quot;</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="fu">figureTitle</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;图&quot;</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="fu">tblPrefix</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;表&quot;</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="fu">tableTitle</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;表&quot;</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a><span class="fu">eqnPrefix</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;公式&quot;</span></span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a><span class="co"># 支持交叉引用跳转</span></span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a><span class="fu">linkReference</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Division</span></span>
+<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a><span class="fu">chapters</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-21"><a href="#cb22-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-22"><a href="#cb22-22" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb22-23"><a href="#cb22-23" aria-hidden="true" tabindex="-1"></a><span class="co"># Citations</span></span>
+<span id="cb22-24"><a href="#cb22-24" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb22-25"><a href="#cb22-25" aria-hidden="true" tabindex="-1"></a><span class="fu">link-citations</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb22-26"><a href="#cb22-26" aria-hidden="true" tabindex="-1"></a><span class="co"># 不需要将参考文献做成连接</span></span>
+<span id="cb22-27"><a href="#cb22-27" aria-hidden="true" tabindex="-1"></a><span class="fu">link-bibliography</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span>
+<span id="cb22-28"><a href="#cb22-28" aria-hidden="true" tabindex="-1"></a><span class="co"># 参考文献</span></span>
+<span id="cb22-29"><a href="#cb22-29" aria-hidden="true" tabindex="-1"></a><span class="fu">reference-section-title</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;参考文献&quot;</span></span>
+<span id="cb22-30"><a href="#cb22-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-31"><a href="#cb22-31" aria-hidden="true" tabindex="-1"></a><span class="co"># 这是 HTML 字体大小。默认字体太大了，改小一点，15、16 均可</span></span>
+<span id="cb22-32"><a href="#cb22-32" aria-hidden="true" tabindex="-1"></a><span class="fu">fontsize</span><span class="kw">:</span><span class="at"> 14px</span></span></code></pre></div>
+<p>这里多了之前没有讲的东西。首先是 <code>linkReference</code>，用于支持交叉引用跳转，默认没有开启，需要配置。<code>link-bibliography</code> 不让 Pandoc 给参考文献加上链接。这个说起来比较抽象，图片伺候：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120164411.png" alt="加链接" />
+<figcaption aria-hidden="true">加链接</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120164244.png" alt="不加链接" />
+<figcaption aria-hidden="true">不加链接</figcaption>
+</figure>
+<p>最后一行是参考文献标题大名。有人可能发现了，<code>title</code> 没有出现在 meta.yaml 里。确实，因为没有必要，除了将 <code>metadata</code> 写到 meta.yaml 外还可在 Markdown 文件中直接写，使用 <code>---</code> 隔开即可，这叫做 <code>front-matter</code>(标头)，比如我们的原文件：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120171326.png" alt="标头" />
+<figcaption aria-hidden="true">标头</figcaption>
+</figure>
+<p>除了这些，所有的 <code>-M</code> 的属性都可以写到 front-matter 中。</p>
+<h3 id="options-yaml-文件">Options YAML 文件</h3>
+<p>写完 <code>metadata</code> 文件来看选项文件。命令行中所有非 <code>-M</code> 都是选项。注意，之前转换格式时少了一点，就是显式指定格式。实际上我们是从 Markdown 格式 转成 HTML 或者 DOCX 的。这次为了规范，我们分别为两者指定各自的文件，先写 DOCX 的 YAML 文件：</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 指定从 Markdown 格式开始转换</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">reader</span><span class="kw">:</span><span class="at"> markdown</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="co"># 指定转换成的格式是 DOCX</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="fu">writer</span><span class="kw">:</span><span class="at"> docx</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Reader Options</span></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a><span class="co"># 设置 Tab 为 4 个空格</span></span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a><span class="fu">tab-stop</span><span class="kw">:</span><span class="at"> </span><span class="dv">4</span></span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a><span class="fu">preserve-tabs</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a><span class="co"># 使用 pandoc-crossref 作为交叉引用</span></span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a><span class="fu">filters</span><span class="kw">:</span></span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">pandoc-crossref</span></span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">citeproc</span></span>
+<span id="cb23-17"><a href="#cb23-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-18"><a href="#cb23-18" aria-hidden="true" tabindex="-1"></a><span class="co"># 指定 metadata 从 meta.yaml 中读取</span></span>
+<span id="cb23-19"><a href="#cb23-19" aria-hidden="true" tabindex="-1"></a><span class="fu">metadata-files</span><span class="kw">:</span></span>
+<span id="cb23-20"><a href="#cb23-20" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">meta.yaml</span></span>
+<span id="cb23-21"><a href="#cb23-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-22"><a href="#cb23-22" aria-hidden="true" tabindex="-1"></a><span class="co"># 设置标题偏移。例如将一级标题变成三级标题，那就改成 2</span></span>
+<span id="cb23-23"><a href="#cb23-23" aria-hidden="true" tabindex="-1"></a><span class="fu">shift-heading-level-by</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span>
+<span id="cb23-24"><a href="#cb23-24" aria-hidden="true" tabindex="-1"></a><span class="co"># 设置图片默认扩展名。如果自己太懒连格式都没写，那就让 Pandoc</span></span>
+<span id="cb23-25"><a href="#cb23-25" aria-hidden="true" tabindex="-1"></a><span class="co"># 自动帮你添加 —— 那你是真的懒</span></span>
+<span id="cb23-26"><a href="#cb23-26" aria-hidden="true" tabindex="-1"></a><span class="fu">default-image-extension</span><span class="kw">:</span><span class="at"> .png</span></span>
+<span id="cb23-27"><a href="#cb23-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-28"><a href="#cb23-28" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb23-29"><a href="#cb23-29" aria-hidden="true" tabindex="-1"></a><span class="co"># Writer Options</span></span>
+<span id="cb23-30"><a href="#cb23-30" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb23-31"><a href="#cb23-31" aria-hidden="true" tabindex="-1"></a><span class="co"># 这是设置默认结束符，Windows 可以设置为 nl</span></span>
+<span id="cb23-32"><a href="#cb23-32" aria-hidden="true" tabindex="-1"></a><span class="fu">eol</span><span class="kw">:</span><span class="at"> lf</span></span>
+<span id="cb23-33"><a href="#cb23-33" aria-hidden="true" tabindex="-1"></a><span class="co"># 是否自动换行。如果一行太长了，Pandoc 可以帮助自动换行</span></span>
+<span id="cb23-34"><a href="#cb23-34" aria-hidden="true" tabindex="-1"></a><span class="fu">wrap</span><span class="kw">:</span><span class="at"> auto</span></span>
+<span id="cb23-35"><a href="#cb23-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-36"><a href="#cb23-36" aria-hidden="true" tabindex="-1"></a><span class="co"># 是否生成目录。</span></span>
+<span id="cb23-37"><a href="#cb23-37" aria-hidden="true" tabindex="-1"></a><span class="fu">toc</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span>
+<span id="cb23-38"><a href="#cb23-38" aria-hidden="true" tabindex="-1"></a><span class="co"># 生成目录的话，生成多深的目录，这里只需要生成二级目录就可以了</span></span>
+<span id="cb23-39"><a href="#cb23-39" aria-hidden="true" tabindex="-1"></a><span class="fu">toc-depth</span><span class="kw">:</span><span class="at"> </span><span class="dv">2</span></span>
+<span id="cb23-40"><a href="#cb23-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-41"><a href="#cb23-41" aria-hidden="true" tabindex="-1"></a><span class="co"># 是否是单文件模式，DOCX 可以省略，但是 HTML 最好显式写下来</span></span>
+<span id="cb23-42"><a href="#cb23-42" aria-hidden="true" tabindex="-1"></a><span class="fu">standalone</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb23-43"><a href="#cb23-43" aria-hidden="true" tabindex="-1"></a><span class="co"># 是否去掉注释。这指的是写 Markdown 时使用的 HTML 类型的格式，例</span></span>
+<span id="cb23-44"><a href="#cb23-44" aria-hidden="true" tabindex="-1"></a><span class="co"># 如 &lt;!--这是注释，没必要保留到正文--&gt;</span></span>
+<span id="cb23-45"><a href="#cb23-45" aria-hidden="true" tabindex="-1"></a><span class="fu">strip-comments</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb23-46"><a href="#cb23-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-47"><a href="#cb23-47" aria-hidden="true" tabindex="-1"></a><span class="co"># Fore reference-doc, metadata-files</span></span>
+<span id="cb23-48"><a href="#cb23-48" aria-hidden="true" tabindex="-1"></a><span class="co"># 设置查找 meta.yaml 和 模板文件的路径，设置之后就不用写很长的路</span></span>
+<span id="cb23-49"><a href="#cb23-49" aria-hidden="true" tabindex="-1"></a><span class="co"># 径了，不信看看上面的 meta.yaml 压根就不用写路径，这里已经设置了</span></span>
+<span id="cb23-50"><a href="#cb23-50" aria-hidden="true" tabindex="-1"></a><span class="fu">data-dir</span><span class="kw">:</span><span class="at"> /home/chunshuyumao/Documents/Pandoc</span></span>
+<span id="cb23-51"><a href="#cb23-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-52"><a href="#cb23-52" aria-hidden="true" tabindex="-1"></a><span class="co"># For bibliography, and file resource</span></span>
+<span id="cb23-53"><a href="#cb23-53" aria-hidden="true" tabindex="-1"></a><span class="co"># 查找文献库和图片的路径</span></span>
+<span id="cb23-54"><a href="#cb23-54" aria-hidden="true" tabindex="-1"></a><span class="fu">resource-path</span><span class="kw">:</span></span>
+<span id="cb23-55"><a href="#cb23-55" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">.</span></span>
+<span id="cb23-56"><a href="#cb23-56" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">/home/chunshuyumao/Documents/Pandoc</span></span>
+<span id="cb23-57"><a href="#cb23-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-58"><a href="#cb23-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-59"><a href="#cb23-59" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb23-60"><a href="#cb23-60" aria-hidden="true" tabindex="-1"></a><span class="co"># Sepecific writer</span></span>
+<span id="cb23-61"><a href="#cb23-61" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb23-62"><a href="#cb23-62" aria-hidden="true" tabindex="-1"></a><span class="fu">reference-links</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb23-63"><a href="#cb23-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-64"><a href="#cb23-64" aria-hidden="true" tabindex="-1"></a><span class="co"># document | block | section</span></span>
+<span id="cb23-65"><a href="#cb23-65" aria-hidden="true" tabindex="-1"></a><span class="fu">reference-location</span><span class="kw">:</span><span class="at"> document</span></span>
+<span id="cb23-66"><a href="#cb23-66" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-67"><a href="#cb23-67" aria-hidden="true" tabindex="-1"></a><span class="co"># default | chapter | section | part</span></span>
+<span id="cb23-68"><a href="#cb23-68" aria-hidden="true" tabindex="-1"></a><span class="fu">top-level-division</span><span class="kw">:</span><span class="at"> chapter</span></span>
+<span id="cb23-69"><a href="#cb23-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-70"><a href="#cb23-70" aria-hidden="true" tabindex="-1"></a><span class="fu">number-offset</span><span class="kw">:</span><span class="at"> </span><span class="kw">[]</span></span>
+<span id="cb23-71"><a href="#cb23-71" aria-hidden="true" tabindex="-1"></a><span class="co"># 是否自动分章节</span></span>
+<span id="cb23-72"><a href="#cb23-72" aria-hidden="true" tabindex="-1"></a><span class="fu">number-sections</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb23-73"><a href="#cb23-73" aria-hidden="true" tabindex="-1"></a><span class="co"># 实际上，模板找不到，所以这里还是需要写全路径</span></span>
+<span id="cb23-74"><a href="#cb23-74" aria-hidden="true" tabindex="-1"></a><span class="fu">reference-doc</span><span class="kw">:</span><span class="at"> /home/chunshuyumao/Documents/Pandoc/paper.docx</span></span>
+<span id="cb23-75"><a href="#cb23-75" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-76"><a href="#cb23-76" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb23-77"><a href="#cb23-77" aria-hidden="true" tabindex="-1"></a><span class="co"># Citation options</span></span>
+<span id="cb23-78"><a href="#cb23-78" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb23-79"><a href="#cb23-79" aria-hidden="true" tabindex="-1"></a><span class="co"># 文献库，这里就不用写全路径了</span></span>
+<span id="cb23-80"><a href="#cb23-80" aria-hidden="true" tabindex="-1"></a><span class="fu">bibliography</span><span class="kw">:</span></span>
+<span id="cb23-81"><a href="#cb23-81" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">ZoteroLibrary.json</span></span>
+<span id="cb23-82"><a href="#cb23-82" aria-hidden="true" tabindex="-1"></a><span class="fu">csl</span><span class="kw">:</span><span class="at"> csl/chinese-gb7714-2005-numeric.csl</span></span></code></pre></div>
+<p>同理，HTML 的 YAML 文件</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">reader</span><span class="kw">:</span><span class="at"> markdown</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="fu">writer</span><span class="kw">:</span><span class="at"> html</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Reader Options</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a><span class="fu">tab-stop</span><span class="kw">:</span><span class="at"> </span><span class="dv">4</span></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a><span class="fu">preserve-tabs</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a><span class="fu">filters</span><span class="kw">:</span></span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">pandoc-crossref</span></span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">citeproc</span></span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a><span class="fu">metadata-files</span><span class="kw">:</span></span>
+<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">meta.yml</span></span>
+<span id="cb24-17"><a href="#cb24-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-18"><a href="#cb24-18" aria-hidden="true" tabindex="-1"></a><span class="fu">shift-heading-level-by</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span>
+<span id="cb24-19"><a href="#cb24-19" aria-hidden="true" tabindex="-1"></a><span class="fu">default-image-extension</span><span class="kw">:</span><span class="at"> .png</span></span>
+<span id="cb24-20"><a href="#cb24-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-21"><a href="#cb24-21" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb24-22"><a href="#cb24-22" aria-hidden="true" tabindex="-1"></a><span class="co"># Writer Options</span></span>
+<span id="cb24-23"><a href="#cb24-23" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb24-24"><a href="#cb24-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-25"><a href="#cb24-25" aria-hidden="true" tabindex="-1"></a><span class="fu">eol</span><span class="kw">:</span><span class="at"> lf</span></span>
+<span id="cb24-26"><a href="#cb24-26" aria-hidden="true" tabindex="-1"></a><span class="fu">dpi</span><span class="kw">:</span><span class="at"> </span><span class="dv">72</span></span>
+<span id="cb24-27"><a href="#cb24-27" aria-hidden="true" tabindex="-1"></a><span class="fu">wrap</span><span class="kw">:</span><span class="at"> auto</span></span>
+<span id="cb24-28"><a href="#cb24-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-29"><a href="#cb24-29" aria-hidden="true" tabindex="-1"></a><span class="fu">toc</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb24-30"><a href="#cb24-30" aria-hidden="true" tabindex="-1"></a><span class="fu">toc-depth</span><span class="kw">:</span><span class="at"> </span><span class="dv">2</span></span>
+<span id="cb24-31"><a href="#cb24-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-32"><a href="#cb24-32" aria-hidden="true" tabindex="-1"></a><span class="fu">strip-comments</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb24-33"><a href="#cb24-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-34"><a href="#cb24-34" aria-hidden="true" tabindex="-1"></a><span class="fu">standalone</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb24-35"><a href="#cb24-35" aria-hidden="true" tabindex="-1"></a><span class="co"># 这里要注意，如果为 true， 每次转换成 HTML 格式，Pandoc 都会尝试</span></span>
+<span id="cb24-36"><a href="#cb24-36" aria-hidden="true" tabindex="-1"></a><span class="co"># 下载 Markdown 中的图片。这种如果使用图床比较多，最好直接关了这东</span></span>
+<span id="cb24-37"><a href="#cb24-37" aria-hidden="true" tabindex="-1"></a><span class="co"># 东，不然转换很慢的。</span></span>
+<span id="cb24-38"><a href="#cb24-38" aria-hidden="true" tabindex="-1"></a><span class="fu">embed-resources</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span>
+<span id="cb24-39"><a href="#cb24-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-40"><a href="#cb24-40" aria-hidden="true" tabindex="-1"></a><span class="co"># Fore reference-doc</span></span>
+<span id="cb24-41"><a href="#cb24-41" aria-hidden="true" tabindex="-1"></a><span class="fu">data-dir</span><span class="kw">:</span><span class="at"> /home/chunshuyumao/Documents/Pandoc</span></span>
+<span id="cb24-42"><a href="#cb24-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-43"><a href="#cb24-43" aria-hidden="true" tabindex="-1"></a><span class="co"># For bibliography, images</span></span>
+<span id="cb24-44"><a href="#cb24-44" aria-hidden="true" tabindex="-1"></a><span class="fu">resource-path</span><span class="kw">:</span></span>
+<span id="cb24-45"><a href="#cb24-45" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">.</span></span>
+<span id="cb24-46"><a href="#cb24-46" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">/home/chunshuyumao/Documents/Pandoc</span></span>
+<span id="cb24-47"><a href="#cb24-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-48"><a href="#cb24-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-49"><a href="#cb24-49" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb24-50"><a href="#cb24-50" aria-hidden="true" tabindex="-1"></a><span class="co"># Sepecific writer</span></span>
+<span id="cb24-51"><a href="#cb24-51" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb24-52"><a href="#cb24-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-53"><a href="#cb24-53" aria-hidden="true" tabindex="-1"></a><span class="fu">reference-links</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb24-54"><a href="#cb24-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-55"><a href="#cb24-55" aria-hidden="true" tabindex="-1"></a><span class="co"># document | block | section</span></span>
+<span id="cb24-56"><a href="#cb24-56" aria-hidden="true" tabindex="-1"></a><span class="fu">reference-location</span><span class="kw">:</span><span class="at"> document</span></span>
+<span id="cb24-57"><a href="#cb24-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-58"><a href="#cb24-58" aria-hidden="true" tabindex="-1"></a><span class="co"># default | chapter | section | part</span></span>
+<span id="cb24-59"><a href="#cb24-59" aria-hidden="true" tabindex="-1"></a><span class="fu">top-level-division</span><span class="kw">:</span><span class="at"> chapter</span></span>
+<span id="cb24-60"><a href="#cb24-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-61"><a href="#cb24-61" aria-hidden="true" tabindex="-1"></a><span class="fu">number-offset</span><span class="kw">:</span><span class="at"> </span><span class="kw">[]</span></span>
+<span id="cb24-62"><a href="#cb24-62" aria-hidden="true" tabindex="-1"></a><span class="fu">number-sections</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb24-63"><a href="#cb24-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-64"><a href="#cb24-64" aria-hidden="true" tabindex="-1"></a><span class="co"># 代码高亮的主题</span></span>
+<span id="cb24-65"><a href="#cb24-65" aria-hidden="true" tabindex="-1"></a><span class="fu">highlight-style</span><span class="kw">:</span><span class="at"> pygments</span></span>
+<span id="cb24-66"><a href="#cb24-66" aria-hidden="true" tabindex="-1"></a><span class="co"># 数学公式引擎</span></span>
+<span id="cb24-67"><a href="#cb24-67" aria-hidden="true" tabindex="-1"></a><span class="fu">html-math-method</span><span class="kw">:</span></span>
+<span id="cb24-68"><a href="#cb24-68" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">method</span><span class="kw">:</span><span class="at"> mathjax</span></span>
+<span id="cb24-69"><a href="#cb24-69" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">url</span><span class="kw">:</span><span class="at"> /home/chunshuyumao/Documents/Pandoc/MathJax/es5/tex-mml-chtml.js</span></span>
+<span id="cb24-70"><a href="#cb24-70" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-71"><a href="#cb24-71" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-72"><a href="#cb24-72" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb24-73"><a href="#cb24-73" aria-hidden="true" tabindex="-1"></a><span class="co"># Citation options</span></span>
+<span id="cb24-74"><a href="#cb24-74" aria-hidden="true" tabindex="-1"></a><span class="co"># -------------------------------------------------------------</span></span>
+<span id="cb24-75"><a href="#cb24-75" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-76"><a href="#cb24-76" aria-hidden="true" tabindex="-1"></a><span class="fu">bibliography</span><span class="kw">:</span></span>
+<span id="cb24-77"><a href="#cb24-77" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">ZoteroLibrary.json</span></span>
+<span id="cb24-78"><a href="#cb24-78" aria-hidden="true" tabindex="-1"></a><span class="fu">csl</span><span class="kw">:</span><span class="at"> cls/chinese-gb7714-2005-numeric.csl</span></span></code></pre></div>
+<p>把这三个文件放到 <code>/home/chunshuyumao/Documents/Pandoc/</code> 下，形成这样的结构：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120170716.png" alt="文件结构" />
+<figcaption aria-hidden="true">文件结构</figcaption>
+</figure>
+<p>划红线的表示用不到的，有些只是我写的脚本。<code>paper.docx</code> 和 <code>ref.docx</code> 是 DOCX 模板。做好后如何用？</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc <span class="at">-d</span> ~/Documents/Pandoc/defaults/docx.yaml test.md <span class="at">-o</span> test.docx</span></code></pre></div>
+<p>即可。这便是为啥建议所有东西放一个文件夹，多简单呀。至此，基本配置已经做完。但问题远远没有结束，虽然展示时没有这个毛病，但是写论文一定会碰到，那就是 CSL 文件导出的文献其实是有问题的。举个例子：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120172424.png" alt="这就是毛病" />
+<figcaption aria-hidden="true">这就是毛病</figcaption>
+</figure>
+<p>作者多于三个就会使用“等”替代，但是 CSL 文件只能使用一种语言，Pandoc 的分析可能也一样，原本英文文献应该出现“et al”，但中文本地化的前提下它只能使用“等”。这个问题不仅 Pandoc 有，Zotero 也有，主要问题出在使用 Zotero 的 CSL 文件。不用 Zotero 的 CSL 能不能避免这种情况？答案是：不知道。CSL 文件用的是 XML(Extensible Markup Language, 可拓展标记语言)，这种标记语言简直是魔鬼，反正我是没看懂，遑论去改了。</p>
+<p>这也不是没救，无法改变 CSL 文件，可以上网找别人改过的。不过我试了很多发现也没用，很可能 Pandoc 也有问题。最后曲线救国，只能写 Pandoc 的 filter 进行修改。这也是为啥我的文件夹有几个脚本。前面大家看到了，Pandoc-crossref 就是一个 Pandoc 的 filter。Pandoc filter 支持 Lua 语言，拓展不难。只是这一篇已经够长了，只能在下一篇讲如何将 Pandoc 渲染出的参考文献改为正常的词。</p>
+<h1 id="后语">后语</h1>
+<p>隔了大半年才再写一篇其实也是懒。期间我学五笔输入法，为了适应五笔强迫使用，结果打字速度不行，没法写文章。且最近几个月好像也不得空，期间还换了电脑系统，从 Manjaro 换成了 Arch Linux。中途遇到 Zettlr 出问题，于是从 Zettlr 迁移到 Vim。现在的 Markdown 是用 Vim 写的。当初不知道 Better BibTex for Zotero 可以在 Vim 中直接调用窗口引用文献，我甚至还写了一个 Vim 插件用于文献参考，效果如下</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221120193841.gif" alt="自己写的 Vim 参考文献补全插件" />
+<figcaption aria-hidden="true">自己写的 Vim 参考文献补全插件</figcaption>
+</figure>
+<p>感觉还行，顺便解决了 Vim 表格问题和图片插入。反正这几个月自己虽然没有写文章，但是确实没有闲着，都折腾需要折腾的东西了。如果最近要写点东西还是有素材的。</p>
+</div>
+</div>
+</div>
+
+  <nav class="float-nav" aria-label="快捷导航">
+  <button type="button" class="fn-btn" id="fn-list" title="返回列表" aria-label="返回列表">
+    
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+       <line x1="8" y1="6" x2="21" y2="6"/>
+       <line x1="8" y1="12" x2="21" y2="12"/>
+       <line x1="8" y1="18" x2="21" y2="18"/>
+       <circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>
+    </svg>
+  </button>
+  <button type="button" class="fn-btn" id="fn-top" title="回到顶部" aria-label="回到顶部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 15 12 9 18 15"/>
+        </svg>
+      </button>
+      <button type="button" class="fn-btn" id="fn-bottom" title="回到底部" aria-label="回到底部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+    </nav>
+
+  <nav class="post-nav">
+    
+      <a class="prev" href="/posts/Shell-%e8%84%9a%e6%9c%ac%e5%8a%a0-cURL,%e5%86%8d%e8%a7%81-PicGo/"><span class="label">← 上一篇</span><span class="title">Shell 脚本加 cURL, 再见 PicGo</span></a>
+    
+    
+      <a class="next" href="/posts/Pandoc-%e7%94%9f%e6%88%90%e5%8f%82%e8%80%83%e6%96%87%e7%8c%ae%e7%9a%84-etal-%e9%97%ae%e9%a2%98/"><span class="label">下一篇 →</span><span class="title">Pandoc 生成参考文献的 etal 问题</span></a>
+    
+  </nav>
+</article>
+
+<aside id="toc-panel" class="toc-panel" aria-hidden="true">
+  <button id="toc-toggle" class="toc-toggle" title="目录">目录</button>
+  <nav class="toc-body"></nav>
+</aside>
+
+
+</main>
+<footer class="site-footer">
+  <span>© chunshuyumao</span>
+  <a href="/rss.xml">RSS</a>
+</footer>
+<script src="/js/theme.js"></script>
+<script src="/js/code-copy.js"></script>
+<script src="/js/toc.js"></script>
+<script src="/js/float-nav.js"></script>
+
+</body>
+</html>

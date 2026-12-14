@@ -1,0 +1,375 @@
+
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pandoc 生成参考文献的 etal 问题 · 椿树与猫</title>
+
+<link rel="canonical" href="https://chunshuyumao.github.io/posts/Pandoc-%e7%94%9f%e6%88%90%e5%8f%82%e8%80%83%e6%96%87%e7%8c%ae%e7%9a%84-etal-%e9%97%ae%e9%a2%98/">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/highlight.css">
+<link rel="alternate" type="application/rss+xml" href="/rss.xml">
+<script>
+(function(){var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark';})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">椿树与猫</a>
+  <nav>
+    <a href="/archives/">归档</a>
+    <a href="/tags/">标签</a>
+    <a href="/search/">搜索</a>
+    <button id="theme-toggle" title="切换主题">◐</button>
+  </nav>
+</header>
+<main>
+
+  
+<article class="post">
+  <h1>Pandoc 生成参考文献的 etal 问题</h1>
+  <div class="meta">
+    <time datetime="2022-11-21">2022年11月21日</time>
+    · <a class="tag" href="/tags/Markdown/">Markdown</a> <a class="tag" href="/tags/CSL/">CSL</a> <a class="tag" href="/tags/Pandoc-Filter/">Pandoc Filter</a> 
+  </div>
+
+  <details class="toc-mobile">
+    <summary>目录</summary>
+    <nav class="toc-body"></nav>
+  </details>
+
+  <div class="prose"><h1 id="前言">前言</h1>
+<p>之前埋了坑，今天得填。使用 Pandoc 按照 CSL(Citation Style Language) 生成参考文献时会因为本地化问题出现一些小问题。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121113010.png" alt="问题再现" />
+<figcaption aria-hidden="true">问题再现</figcaption>
+</figure>
+<p>CSL 文件可以设置多个本地化判断，但是 Pandoc 渲染出来的依旧是中文。可能和 Zotero 导出的语言设置有关。反正单单使用 CSL 文件改变不了什么，我们需要其他方法。</p>
+<p>参考文献输出结果有问题，我们可以考虑用正则表达式进行替换。这种方法最简单，也是多数人能够想到的。此外，Pandoc 允许通过筛选脚本(Filter)对文件进行转换前、后的修改。{% post_link Pandoc-从-Markdown-到其他格式 %} 里引入的 Pandoc-crossref 本质也是一个筛选脚本：筛选出交叉引用的标记并进行格式转化。Pandoc 的命令行 <code>--citeproc</code> 选项，未并入 Pandoc 内置命令之前也是一个筛选脚本，现在的 Pandoc 还保留着它的原始用法，即 <code>--filter pandoc-citeproc</code>。因此，对 Pandoc 文本进行修改也可以借助筛选脚本。这样我们就有了计划，准备行动吧！</p>
+<h1 id="正则替换">正则替换</h1>
+<p>正则替换有两个办法，一个是在 Word 软件，例如 WPS Word 或者 Microsoft Word 中直接搜索替换。另一个比较复杂需要其他操作，待会解释。</p>
+<h2 id="wps-正则替换">WPS 正则替换</h2>
+<p>WPS 可以替换但有点不大合适，如果参考文献的数字标号是括号而不是方括号，我们就得正则表达式，而且这个正则用起来总感觉差点意思，也许叫做通配符好一点。Microsoft Word 也差不多，效果基本如此。此外，这是在 WPS 2019 for linux 测试的，使用不了网上说的 <code>^s</code> <code>^w</code> 等空白符号，空白符原原本本就是 <code></code> 。</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">查找：</span><span class="er">(</span><span class="ex">\[[0-9]</span><span class="dt">{1</span><span class="op">,</span><span class="dt">}</span><span class="ex">\][</span> ]<span class="pp">*</span>^t<span class="dt">{1</span><span class="op">,</span><span class="dt">}</span>[a-zA-Z, ]<span class="dt">{1</span><span class="op">,</span><span class="dt">}</span><span class="kw">)</span><span class="ex">等</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">替换：\1et</span> al</span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121135756.gif" alt="WPS Word 正则替换 国标2005 的参考文献" />
+<figcaption aria-hidden="true">WPS Word 正则替换 国标2005 的参考文献</figcaption>
+</figure>
+<p><code>\[</code> 和 <code>\]</code> 包起来的是参考文献的标号，标号是用 <code>[0-9]</code> 代替数字，<code>{1,}</code> 表示数字至少有一个。<code>[ ]*</code> 表示任意多个(0 个以上)空白符。空白符可以直接使用 <code></code> 替代，由于无法保证只有一个空白符，所以选择任意多个。WPS 不支持 <code>*</code> 这种写法，所以使用 <code>[]</code> 包住空白符，然后用 <code>*</code> 限定。<code>[]</code> 表示方框中任何一个符号，比如 <code>[34]</code> 表示可以是 <code>3</code> 或 <code>4</code>。<code>^t</code> 是制表符，就是 <code>Tab</code> 键，起码一个。<code>[a-zA-Z, ]</code> 表示任何英文字母、空白符和逗号。括号括起来表示捕捉这个字符串，后面的“等”表明这个字符串后面必须跟一个中文“等”。“替换”的 <code>\1</code> 代表查找到的字符串。这属于硬编码，健壮性不足。</p>
+<h2 id="纯正的正则">纯正的正则</h2>
+<p>除了 WPS 和 Office 内的替换，我们还可以使用更为神奇的正则，毕竟真正的正则替换编写的代码更健壮一点。不过这一步需要使用支持正则的工具，比如 Python 和 SED。如果电脑本来就装有前者还好，没有的话纯当作长见识。SED 是 Stream EDitor 的缩写，中文叫做流式编辑器。这东东虽然是命令行操作，但本质是一个编辑器。Windows 系统不用想了，SED 是 Linux 系统标配。</p>
+<p>如果使用 Windows，不建议下面的操作，所以下面的演示就当作是 Linux 系统独占——虽然并非如此，但 Windows 的 Dos 真的太弱了，不适合写脚本——不适合我写。</p>
+<p>之前说过，DOCX 是二进制文件，但没说是哪一类。DOCX 不是我们理解中的那种二进制，而是一种压缩包，解压缩就能看到内容。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121144133.gif" alt="解压 DOCX 文件" />
+<figcaption aria-hidden="true">解压 DOCX 文件</figcaption>
+</figure>
+<p>解压后有一堆文件，都是 XML 文本文件，可以直接使用 SED 进行正则替换。文字内容在 <code>word/document.xml</code> 这个文件。打开文件可以看到内容。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121144416.png" alt="文字内容位置" />
+<figcaption aria-hidden="true">文字内容位置</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121144723.png" alt="文字内容" />
+<figcaption aria-hidden="true">文字内容</figcaption>
+</figure>
+<p>接下来就是替换。使用 SED 暴力替换：</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> sed <span class="at">-i</span> <span class="st">&#39;s/\([a-zA-Z\.\s]\+\)\(,\s\|\s\)\+等\./\1\2et al./g&#39;</span> word/document.xml</span></code></pre></div>
+<p><code>-i</code> 是原位替换，直接在源文件替换。替换分为三个部分：<code>s/find/replace/flag</code>。<code>s</code> 表示替换 substitute，<code>find</code> 表示目标字符串，<code>replace</code> 表示替换后的字符串，<code>g</code> 表示全局替换 global，斜杠用来分隔。<code>\([a-zA-Z\.\s]\+\)\(,\s\|\s\)\+等</code> 找到字母、逗号、点和空白(<code>\s</code>)字符，紧接着一个中文 <code>等</code>，然后替换成 <code>et al</code>。效果与 WPS 差不多，只是不需要使用 WPS 或者 Office，用 SED 即可。替换 HTML 直接使用 <code>sed</code> 操作，如：</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> sed <span class="at">-i</span> <span class="st">&#39;s/\([a-zA-Z\.\s]\+\)\(,\s\|\s\)\+等\./\1\2et al./g&#39;</span> test.html</span></code></pre></div>
+<p>替换完毕，将这些东东原原本本压缩回去：</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> zip <span class="at">-r</span> new.docx <span class="pp">*</span></span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121145806.png" alt="重新压缩" />
+<figcaption aria-hidden="true">重新压缩</figcaption>
+</figure>
+<p>用 WPS 打开新文件看看替换的效果：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121150031.png" alt="替换后的 new.docx 文件" />
+<figcaption aria-hidden="true">替换后的 new.docx 文件</figcaption>
+</figure>
+<p>替换这一步可以用其他语言写，例如 Python、Lua 等。压缩完毕后只需要覆盖原文件就可以了。这样太麻烦了，可以写一个脚本：</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="bu">set</span> <span class="at">-Eeuo</span> pipefail</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co"># 退出时删除临时文件</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="bu">trap</span> clean EXIT</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co"># 生成临时文件</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="bu">declare</span> <span class="at">-r</span> <span class="va">tmpdir</span><span class="op">=</span><span class="st">&quot;</span><span class="va">$(</span><span class="fu">mktemp</span> <span class="at">-u</span> <span class="at">-d</span><span class="va">)</span><span class="st">&quot;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co"># 获取文件的全路径</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="bu">declare</span> <span class="at">-r</span> <span class="va">target</span><span class="op">=</span><span class="st">&quot;</span><span class="va">$(</span><span class="fu">readlink</span> <span class="at">-m</span> <span class="st">&quot;</span><span class="va">$1</span><span class="st">&quot;</span><span class="va">)</span><span class="st">&quot;</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span><span class="fu"> clean()</span> <span class="kw">{</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="bu">[</span> <span class="ot">-e</span> <span class="st">&quot;</span><span class="va">$tmpdir</span><span class="st">&quot;</span> <span class="bu">]</span><span class="kw">;</span> <span class="cf">then</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="ex">/bin/rm</span> <span class="at">-rf</span> <span class="st">&quot;</span><span class="va">$tmpdir</span><span class="st">&quot;</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>  <span class="cf">fi</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="kw">}</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span><span class="fu"> main()</span> <span class="kw">{</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 解压缩，-q 表示 quiet，不用输出信息</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unzip</span> <span class="at">-qd</span> <span class="st">&quot;</span><span class="va">$tmpdir</span><span class="st">&quot;</span> <span class="st">&quot;</span><span class="va">$1</span><span class="st">&quot;</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>  <span class="bu">pushd</span> <span class="st">&quot;</span><span class="va">$tmpdir</span><span class="st">&quot;</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sed</span> <span class="at">-i</span> <span class="st">&#39;s/\([a-zA-Z\.\s]\+\)\(,\s\|\s\)\+等\./\1\2et al./g&#39;</span> word/document.xml</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">zip</span> <span class="at">-qr</span> <span class="st">&quot;</span><span class="va">$target</span><span class="st">&quot;</span> <span class="pp">*</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>  <span class="bu">popd</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="kw">}</span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a><span class="ex">main</span> <span class="st">&quot;</span><span class="va">$@</span><span class="st">&quot;</span> <span class="op">&gt;</span> /dev/null</span></code></pre></div>
+<p>保存到某个路径，例如 <code>/home/chunshuyumao/Documents/Pandoc</code>，并在 Shell 配置文件，如 <code>.bashrc</code> <code>.zshrc</code>，加入 <code>alias reorg=$HOME/chunshuyumao/Documents/Pandoc/reorg.sh</code>。重新打开终端，使用 <code>reorg 文件</code> 就可以完成整个替换。</p>
+<p>相信正则替换看着已经头大了。正则替换确实不是很好。举个例子，如果不是生成 DOCX 或者 HTML 而是 PDF 文件，那上帝也救不了。相比于 DOCX 这种假的二进制文件，PDF 可是实打实的难以修改，正则只能对付对付文本文件，复杂的二进制只能见鬼。由此可见，简单使用正则不是解决之道。要想彻底解决这个问题，我们还是得回到 Pandoc 这个“罪魁祸首”。</p>
+<h1 id="解铃还需系铃人">解铃还需系铃人</h1>
+<p>兜了一圈还是回到了 Pandoc。Pandoc 使用 pandoc-citeproc/citeproc 解析参考文献是内部机制改变不了，只能想其他办法。之前说过 Pandoc 支持使用 Lua 写筛选脚本，最好到 <a href="https://pandoc.org/lua-filters.html">官网</a> 了解 Pandoc 调用筛选脚本的步骤。</p>
+<pre><code>source -&gt; AST -&gt; filter -&gt; AST -&gt; target</code></pre>
+<p><img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121152414.png" /></p>
+<p>AST 是 Abstract Syntax Tree，抽象语法树的缩写。这东东听起来有点抽象，其实就是给字符加上一点标记。举个例子，<code>2022</code> 是一个字符串，如果在 Python 中它被认为是数字，我们就给它一个结构，长这样：</p>
+<pre><code>struct {
+  text = &#39;2022&#39;
+  type = number
+}</code></pre>
+<p>这样程序读取的时候只要查看 <code>type</code> 就知道，原来这是一个数字。如果 <code>type</code> 换成 <code>string</code> 那就被认为是字符串。但是内容 <code>2022</code> 完全一样。编程语言就是通过这样的方式区分各种标识符到底是什么东西。这东西还可以分析语言，比如 <code>牛</code> 这个字，用 <code>形</code> 或者 <code>adj</code> 表示形容词，用 <code>名</code> 或者 <code>n</code> 表示名词。但是 <code>牛</code> 完全就一个写法。机器就是通过这个笨拙的方式去了解语言。</p>
+<p>我解释这个是为啥？因为无聊。</p>
+<p>写 Filter，我们解决的是 Pandoc 读取所有源文件之后的数据，处理完之后 Pandoc 再进行处理输出。废话不多说，开始干活。</p>
+<h2 id="pandoc-抽象语法树">Pandoc 抽象语法树</h2>
+<p>得先了解这个语法树是个什么。Pandoc 提供了一个叫 <code>native</code> 的格式允许我们将自己的格式转换成它的语法文件。打开命令行，输入</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc <span class="at">-d</span> ~/Documents/Pandoc/defaults/HTML.yaml <span class="at">-t</span> native test.md <span class="at">-o</span> test.json</span></code></pre></div>
+<p>YAML 文件是上一篇文章 {% post_link Pandoc-从-Markdown-到其他格式%} 最后写的文件，调用 Pandoc-crossref、citeproc 和一些其他的配置。这个 test.md 文件只需要包含引用即可，没什么别的要求。native 格式不一定是 JSON，我只是为了高亮显示，所以后缀写成了 JSON。转换结束后打开：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121154858.png" alt="红框内为语法标记" />
+<figcaption aria-hidden="true">红框内为语法标记</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121155403.png" alt="一篇文献在 Pandoc 内的表示" />
+<figcaption aria-hidden="true">一篇文献在 Pandoc 内的表示</figcaption>
+</figure>
+<p>可以看到，Pandoc 内部使用一个 <code>Div</code> 标识包住一篇参考文献，而且标签中有 <code>ref</code> 字样，参考文献内有一个奇葩的字符串 <code>\31561</code> 代表中文的“等”，类型标识是 <code>Str</code>。记住这两个即可。</p>
+<h2 id="编写-pandoc-filter">编写 Pandoc Filter</h2>
+<p>Pandoc Filter 的说明还是蛮清晰的，这里直接使用，不进行讲解。Pandoc 解析输入文件生成的语法树分为两部分，一部分叫做 <code>Pandoc</code> 代表正文，另一部分是 <code>Meta</code> 表示 <code>front-matter</code> 的信息。我们修改正文只需处理 Pandoc。在之前的目录 <code>/home/chunshuyumao/Documents/Pandoc</code> 新建一个 filters 目录，目录里边创建一个 cite_et_al.lua 文件。</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> mkdir <span class="at">-p</span> /home/chunshuyumao/Documents/Pandoc/filters</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> touch cite_et_al.lua</span></code></pre></div>
+<p>打开 cite_et_al.lua，在里边写入以下内容：</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode lua"><code class="sourceCode lua"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> Pandoc<span class="op">(</span><span class="va">doc</span><span class="op">)</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="va">doc</span><span class="op">:</span>walk<span class="op">{</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">Div</span> <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">div</span><span class="op">)</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>      <span class="fu">print</span><span class="op">(</span><span class="va">div</span><span class="op">)</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span><span class="op">,</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div>
+<p>只处理 Pandoc 部分所以创建一个 Pandoc 函数，文档中指出 Pandoc 函数只有一个参数，取名为 doc. 几乎所有的 Pandoc 类型都有一个 <code>walk</code> 函数用于遍历其内部元素，所以调用它，传入的参数是一个 Table(表)，这是 Lua 内最常用的数据类型，与 Python 的表 <code>{}</code> 差不多。表内有唯一的一个 key(键) 叫做 <code>Div</code>，表示我们只处理 <code>Div</code> 类型，这个键对应的 value(值) 是一个函数，函数只是打印 <code>Div</code> 类型，其他什么也不做。</p>
+<p>Lua 有一个语法糖：当函数只有一个参数时，函数调用的括号可以省略。<code>walk</code> 只有一个参数，所以括号被省略，原本的调用应该是:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode lua"><code class="sourceCode lua"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="va">doc</span><span class="op">:</span>walk<span class="op">({</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="va">Div</span> <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">div</span><span class="op">)</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span><span class="op">(</span><span class="va">div</span><span class="op">)</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">end</span><span class="op">,</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="op">})</span></span></code></pre></div>
+<p><code>walk</code> 是 <code>doc</code> 的成员，Lua 调用成员函数使用的是 <code>:</code>，有别于 Python、类C 语言的 <code>.</code>。</p>
+<p>解释完毕。打开之前的 HTML.yaml 文件，在 filters 选项下添加脚本，并执行转换。</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">filters</span><span class="kw">:</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">pandoc-crossref</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">citeproc</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">cite_et_al.lua</span></span></code></pre></div>
+<p><img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121162559.png" /></p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pandoc <span class="at">-d</span> ~/Documents/Pandoc/defaults/HTML.yaml test.md <span class="at">-o</span> test.html</span></code></pre></div>
+<p>下面执行转化不再列出代码，因为输入的就是上面这一行。查看输出：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121163016.png" alt="意外发现" />
+<figcaption aria-hidden="true">意外发现</figcaption>
+</figure>
+<p>执行后发现很多的 Div 被打印，其中有一个，即上图红圈内，包含了所有的引用文献。它的标签也很特别，其他文献引用是 “ref-” + citationkey, 它是 “refs”。这就好办了，只需要修改它就行了，不用一个一个找其他的文献在哪。它内部的文献仍然是一个 Div 包围。所以我们筛选出来:</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode lua"><code class="sourceCode lua"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> Pandoc<span class="op">(</span><span class="va">doc</span><span class="op">)</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="va">doc</span><span class="op">:</span>walk<span class="op">{</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">Div</span> <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">div</span><span class="op">)</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>      <span class="co">-- 查找 refs Div</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> <span class="op">(</span><span class="va">div</span><span class="op">.</span><span class="va">identifier</span> <span class="kw">or</span> <span class="st">&#39;&#39;</span><span class="op">):</span><span class="fu">find</span><span class="op">(</span><span class="st">&#39;refs&#39;</span><span class="op">)</span> <span class="cf">then</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>        <span class="fu">print</span><span class="op">(</span><span class="va">div</span><span class="op">)</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>      <span class="cf">end</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span><span class="op">,</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div>
+<p><code>identifier</code> 是 Div 的标签，其实是 Div 里的 attr 内的 identifier 的引用。什么意思内，就是 <code>div.identifier</code> 等于 <code>div.attr.identifier</code>，因此不必写那么长，可以用 <code>div.identifier</code> 代替即可。<code>or</code> 表示如果没有 <code>identifier</code> 域则用空字符串(’’)代替，这是 Lua 的语法糖。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121163956.png" alt="Div 的 attr 结构" />
+<figcaption aria-hidden="true">Div 的 attr 结构</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121164035.png" alt="attr 内的 identifier" />
+<figcaption aria-hidden="true">attr 内的 identifier</figcaption>
+</figure>
+<p>执行转化，查看输出：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121164303.png" alt="成功输出 refs Div" />
+<figcaption aria-hidden="true">成功输出 refs Div</figcaption>
+</figure>
+<p>找到之后对 refc Div 内的文献操作需要写一个函数：</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode lua"><code class="sourceCode lua"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="co">-- 这是处理文献的函数</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="kw">local</span> <span class="kw">function</span> ref_div<span class="op">(</span><span class="va">div</span><span class="op">)</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> Pandoc<span class="op">(</span><span class="va">doc</span><span class="op">)</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> <span class="va">doc</span><span class="op">:</span>walk<span class="op">{</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>    <span class="va">Div</span> <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">div</span><span class="op">)</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>      <span class="co">-- 查找 refs Div</span></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> <span class="op">(</span><span class="va">div</span><span class="op">.</span><span class="va">identifier</span> <span class="kw">or</span> <span class="st">&#39;&#39;</span><span class="op">):</span><span class="fu">find</span><span class="op">(</span><span class="st">&#39;refs&#39;</span><span class="op">)</span> <span class="cf">then</span></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>        <span class="va">div</span><span class="op">.</span><span class="va">content</span> <span class="op">=</span> <span class="va">div</span><span class="op">.</span><span class="va">content</span><span class="op">:</span>walk<span class="op">{</span> <span class="va">Div</span> <span class="op">=</span> <span class="va">ref_div</span><span class="op">,</span> <span class="op">}</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">div</span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>      <span class="cf">end</span></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span><span class="op">,</span></span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div>
+<p>Div 的内容部分在 <code>content</code> 域里，所以使用 <code>walk</code> 函数对 refs Div 的 content 结构域进行遍历。同时写一个新的函数，函数前面有个 <code>local</code> 表示脚本之外无法调用。这是 Lua 的一些技巧，方便索引。遍历结束后返回 content 替换掉 Div 原本的内容，最后返回修改的 Div.</p>
+<h2 id="处理-str-部分">处理 Str 部分</h2>
+<p>记得最开始的分析吧，我们要处理的是文献 Div 里的 Str 类型。因此修改代码：</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode lua"><code class="sourceCode lua"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">local</span> <span class="kw">function</span> ref_div<span class="op">(</span><span class="va">div</span><span class="op">)</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">local</span> <span class="va">stop</span> <span class="op">=</span> <span class="kw">false</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">local</span> <span class="va">is_en</span> <span class="op">=</span> <span class="kw">false</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">local</span> <span class="kw">function</span> do_subs<span class="op">(</span><span class="va">str</span><span class="op">)</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">end</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>  <span class="va">div</span><span class="op">.</span><span class="va">content</span> <span class="op">=</span> <span class="va">div</span><span class="op">.</span><span class="va">content</span><span class="op">:</span>walk<span class="op">{</span> <span class="va">Str</span> <span class="op">=</span> <span class="va">do_subs</span><span class="op">,</span> <span class="op">}</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> <span class="va">div</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div>
+<p><code>do_subs</code> 是 do substitution 的缩写，实现替换。定义在 ref_div 这个函数里边，以便使用上边的两个标志。<code>ref_div</code> 处理一篇文献只需要替换一次“等”，所以设置一个标识位 <code>stop</code> 表示替换停止。只要替换停止，函数直接返回不再进行替换。<code>is_en</code> 判断是不是英文文献，如果是则替换。替换结束后需要把值返回给 div.content，然后再返回 div。</p>
+<p>最后编写 do_subs 函数，如下：</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode lua"><code class="sourceCode lua"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">local</span> <span class="kw">function</span> do_subs<span class="op">(</span><span class="va">str</span><span class="op">)</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="va">stop</span> <span class="cf">then</span> <span class="cf">return</span> <span class="cf">end</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">---</span><span class="an">@type</span><span class="co"> string</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">local</span> <span class="va">text</span> <span class="op">=</span> <span class="va">str</span><span class="op">.</span><span class="va">text</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> <span class="va">is_en</span> <span class="cf">then</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> <span class="va">text</span><span class="op">:</span><span class="fu">find</span><span class="op">(</span><span class="st">&#39;%a+&#39;</span><span class="op">)</span> <span class="cf">then</span> <span class="va">is_en</span> <span class="op">=</span> <span class="kw">true</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>      <span class="cf">elseif</span> <span class="va">text</span><span class="op">:</span><span class="fu">find</span><span class="op">(</span><span class="st">&#39;等.&#39;</span><span class="op">)</span> <span class="cf">then</span> <span class="va">stop</span> <span class="op">=</span> <span class="kw">true</span> <span class="cf">end</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>      <span class="cf">return</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">local</span> <span class="va">times</span></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>    <span class="va">text</span><span class="op">,</span> <span class="va">times</span> <span class="op">=</span> <span class="va">text</span><span class="op">:</span><span class="fu">gsub</span><span class="op">(</span><span class="st">&#39;等&#39;</span><span class="op">,</span> <span class="st">&#39;et al&#39;</span><span class="op">)</span></span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="va">times</span> <span class="op">&gt;=</span> <span class="dv">1</span> <span class="cf">then</span></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>      <span class="va">str</span><span class="op">.</span><span class="va">text</span> <span class="op">=</span> <span class="va">text</span></span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>      <span class="va">stop</span> <span class="op">=</span> <span class="kw">true</span></span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>      <span class="cf">return</span> <span class="va">str</span></span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div>
+<ol type="1">
+<li><p>首先判断是不是停止替换，如果是，直接返回；如果不是，则进行后边的操作。</p></li>
+<li><p>获取 str 里的字符串，字符串保存在 text 里——可通过 Pandoc 文档查看。判断是不是英文文献，刚开始我们设置不是英文文献，所以它就进行搜索。</p></li>
+<li><p>使用正则查找英文单词，只要出现英文单词就是英文文献。正则用 <code>%a+</code> 来表示至少一个字母，是英文文献就把 <code>is_en</code> 设置为 <code>true</code>。如果找不到英文单词，不一定不是英文文献，例如可能是 <code>[1]</code> 这类的标号。因此再判断一下有没有出现 <code>等.</code> 这个中文字符。“等”只出现在中文和英文文献里，前面找不到英文单词，现在又出现“等”，那就铁定是中文文献，所以设置 <code>stop</code>，不需要白费功夫替换中文，节省点时间。如果还是没有找到“等”，就直接返回，什么也不要设置。</p></li>
+<li><p>如果是英文文献，使用 <code>gsub</code> 进行替换。返回值分别是替换后的字符和替换次数。替换次数大于等于一说明至少替换了一次，这时可以停止替换，一篇文献不可能出现两次“等”，同时将替换后的字符替换原来的字符并返回。</p></li>
+</ol>
+<p>经过以上四步，文献就替换完成了。验证一下：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121172624.png" alt="替换成功" />
+<figcaption aria-hidden="true">替换成功</figcaption>
+</figure>
+<p>大功告成！</p>
+<h3 id="重新优化">重新优化</h3>
+<p>查看 <a href="https://pandoc.org/lua-filters.html#module-pandoc.utils">文档</a> 发现 Pandoc 提供一个 <code>pandoc.utils.citeproc</code> 函数进行参考文献解析。我们可以应用到自己的代码中，于是代码变成：</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode lua"><code class="sourceCode lua"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">local</span> <span class="kw">function</span> ref_div<span class="op">(</span><span class="va">div</span><span class="op">)</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">local</span> <span class="va">stop</span> <span class="op">=</span> <span class="kw">false</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">local</span> <span class="va">is_en</span> <span class="op">=</span> <span class="kw">false</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">local</span> <span class="kw">function</span> do_subs<span class="op">(</span><span class="va">str</span><span class="op">)</span></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="va">stop</span> <span class="cf">then</span> <span class="cf">return</span> <span class="cf">end</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">---</span><span class="an">@type</span><span class="co"> string</span></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">local</span> <span class="va">text</span> <span class="op">=</span> <span class="va">str</span><span class="op">.</span><span class="va">text</span></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> <span class="va">is_en</span> <span class="cf">then</span></span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> <span class="va">text</span><span class="op">:</span><span class="fu">find</span><span class="op">(</span><span class="st">&#39;%a+&#39;</span><span class="op">)</span> <span class="cf">then</span> <span class="va">is_en</span> <span class="op">=</span> <span class="kw">true</span></span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>      <span class="cf">elseif</span> <span class="va">text</span><span class="op">:</span><span class="fu">find</span><span class="op">(</span><span class="st">&#39;等.&#39;</span><span class="op">)</span> <span class="cf">then</span> <span class="va">stop</span> <span class="op">=</span> <span class="kw">true</span> <span class="cf">end</span></span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>      <span class="cf">return</span></span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">local</span> <span class="va">times</span></span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a>    <span class="va">text</span><span class="op">,</span> <span class="va">times</span> <span class="op">=</span> <span class="va">text</span><span class="op">:</span><span class="fu">gsub</span><span class="op">(</span><span class="st">&#39;等&#39;</span><span class="op">,</span> <span class="st">&#39;et al&#39;</span><span class="op">)</span></span>
+<span id="cb18-18"><a href="#cb18-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="va">times</span> <span class="op">&gt;=</span> <span class="dv">1</span> <span class="cf">then</span></span>
+<span id="cb18-19"><a href="#cb18-19" aria-hidden="true" tabindex="-1"></a>      <span class="va">str</span><span class="op">.</span><span class="va">text</span> <span class="op">=</span> <span class="va">text</span></span>
+<span id="cb18-20"><a href="#cb18-20" aria-hidden="true" tabindex="-1"></a>      <span class="va">stop</span> <span class="op">=</span> <span class="kw">true</span></span>
+<span id="cb18-21"><a href="#cb18-21" aria-hidden="true" tabindex="-1"></a>      <span class="cf">return</span> <span class="va">str</span></span>
+<span id="cb18-22"><a href="#cb18-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb18-23"><a href="#cb18-23" aria-hidden="true" tabindex="-1"></a>  <span class="kw">end</span></span>
+<span id="cb18-24"><a href="#cb18-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-25"><a href="#cb18-25" aria-hidden="true" tabindex="-1"></a>  <span class="va">div</span><span class="op">.</span><span class="va">content</span> <span class="op">=</span> <span class="va">div</span><span class="op">.</span><span class="va">content</span><span class="op">:</span>walk<span class="op">{</span> <span class="va">Str</span> <span class="op">=</span> <span class="va">do_subs</span><span class="op">,</span> <span class="op">}</span></span>
+<span id="cb18-26"><a href="#cb18-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-27"><a href="#cb18-27" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> <span class="va">div</span></span>
+<span id="cb18-28"><a href="#cb18-28" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span>
+<span id="cb18-29"><a href="#cb18-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-30"><a href="#cb18-30" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> Pandoc<span class="op">(</span><span class="va">doc</span><span class="op">)</span></span>
+<span id="cb18-31"><a href="#cb18-31" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> <span class="va">pandoc</span><span class="op">.</span><span class="va">utils</span><span class="op">.</span>citeproc<span class="op">(</span><span class="va">doc</span><span class="op">):</span>walk<span class="op">{</span></span>
+<span id="cb18-32"><a href="#cb18-32" aria-hidden="true" tabindex="-1"></a>    <span class="va">Div</span> <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">div</span><span class="op">)</span></span>
+<span id="cb18-33"><a href="#cb18-33" aria-hidden="true" tabindex="-1"></a>      <span class="co">-- 查找 refs Div</span></span>
+<span id="cb18-34"><a href="#cb18-34" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> <span class="op">(</span><span class="va">div</span><span class="op">.</span><span class="va">identifier</span> <span class="kw">or</span> <span class="st">&#39;&#39;</span><span class="op">):</span><span class="fu">find</span><span class="op">(</span><span class="st">&#39;refs&#39;</span><span class="op">)</span> <span class="cf">then</span></span>
+<span id="cb18-35"><a href="#cb18-35" aria-hidden="true" tabindex="-1"></a>        <span class="va">div</span><span class="op">.</span><span class="va">content</span> <span class="op">=</span> <span class="va">div</span><span class="op">.</span><span class="va">content</span><span class="op">:</span>walk<span class="op">{</span> <span class="va">Div</span> <span class="op">=</span> <span class="va">ref_div</span><span class="op">,</span> <span class="op">}</span></span>
+<span id="cb18-36"><a href="#cb18-36" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">div</span></span>
+<span id="cb18-37"><a href="#cb18-37" aria-hidden="true" tabindex="-1"></a>      <span class="cf">end</span></span>
+<span id="cb18-38"><a href="#cb18-38" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end</span><span class="op">,</span></span>
+<span id="cb18-39"><a href="#cb18-39" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb18-40"><a href="#cb18-40" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div>
+<p>HTML.yaml 改为</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121173048.png" alt="不需要 citeproc 了" />
+<figcaption aria-hidden="true">不需要 citeproc 了</figcaption>
+</figure>
+<p>因为在自己的代码中调用了 citeproc，所以不需要在 HTML.yaml 中调用。同理 docx.yaml 也需要改：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221121173211.png" alt="docx.yaml" />
+<figcaption aria-hidden="true">docx.yaml</figcaption>
+</figure>
+<p>至此，我们写了一个 Lua 脚本用于修改文献。这从根本改变了 Pandoc 的输出，因此即使输出文件是 PDF 也是正确的。这种方法算比较完善的方法了。好煎熬。</p>
+<h1 id="后语">后语</h1>
+<p>Pandoc 是一个强大的工具。然而这个世界没有什么是完美的，它也有无法满足需求的那天，不过我们可以通过自己的方式去改变它。从最早的正则表达式进行修改到后来直接调用 Pandoc API(Application programming interface)，就像一个探索的过程，感觉解决问题后总有莫名的成就感，哈哈。</p>
+</div>
+
+  <nav class="float-nav" aria-label="快捷导航">
+  <button type="button" class="fn-btn" id="fn-list" title="返回列表" aria-label="返回列表">
+    
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+       <line x1="8" y1="6" x2="21" y2="6"/>
+       <line x1="8" y1="12" x2="21" y2="12"/>
+       <line x1="8" y1="18" x2="21" y2="18"/>
+       <circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>
+    </svg>
+  </button>
+  <button type="button" class="fn-btn" id="fn-top" title="回到顶部" aria-label="回到顶部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 15 12 9 18 15"/>
+        </svg>
+      </button>
+      <button type="button" class="fn-btn" id="fn-bottom" title="回到底部" aria-label="回到底部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+    </nav>
+
+  <nav class="post-nav">
+    
+      <a class="prev" href="/posts/Pandoc-%e4%bb%8e-Markdown-%e5%88%b0%e5%85%b6%e4%bb%96%e6%a0%bc%e5%bc%8f/"><span class="label">← 上一篇</span><span class="title">Pandoc: 从 Markdown 到其他格式</span></a>
+    
+    
+      <a class="next" href="/posts/VSCode-%e9%80%9a%e8%bf%87-SSH-%e8%bf%9c%e7%a8%8b%e4%bd%bf%e7%94%a8%e6%9c%8d%e5%8a%a1%e5%99%a8/"><span class="label">下一篇 →</span><span class="title">VSCode 通过 SSH 远程使用服务器</span></a>
+    
+  </nav>
+</article>
+
+<aside id="toc-panel" class="toc-panel" aria-hidden="true">
+  <button id="toc-toggle" class="toc-toggle" title="目录">目录</button>
+  <nav class="toc-body"></nav>
+</aside>
+
+
+</main>
+<footer class="site-footer">
+  <span>© chunshuyumao</span>
+  <a href="/rss.xml">RSS</a>
+</footer>
+<script src="/js/theme.js"></script>
+<script src="/js/code-copy.js"></script>
+<script src="/js/toc.js"></script>
+<script src="/js/float-nav.js"></script>
+
+</body>
+</html>

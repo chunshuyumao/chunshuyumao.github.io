@@ -1,0 +1,283 @@
+
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zettlr 编辑器部分功能优化 · 椿树与猫</title>
+
+<link rel="canonical" href="https://chunshuyumao.github.io/posts/Zettlr-%e7%bc%96%e8%be%91%e5%99%a8%e9%83%a8%e5%88%86%e5%8a%9f%e8%83%bd%e4%bc%98%e5%8c%96/">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/highlight.css">
+<link rel="alternate" type="application/rss+xml" href="/rss.xml">
+<script>
+(function(){var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark';})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">椿树与猫</a>
+  <nav>
+    <a href="/archives/">归档</a>
+    <a href="/tags/">标签</a>
+    <a href="/search/">搜索</a>
+    <button id="theme-toggle" title="切换主题">◐</button>
+  </nav>
+</header>
+<main>
+
+  
+<article class="post">
+  <h1>Zettlr 编辑器部分功能优化</h1>
+  <div class="meta">
+    <time datetime="2022-05-10">2022年5月10日</time>
+    · <a class="tag" href="/tags/Zettlr/">Zettlr</a> 
+  </div>
+
+  <details class="toc-mobile">
+    <summary>目录</summary>
+    <nav class="toc-body"></nav>
+  </details>
+
+  <div class="prose"><h1 id="前言">前言</h1>
+<p>因为 Zettlr 编辑器支持在 Markdown 下的文献引用，自己逐步从 Tyopra 转向 Zettlr。和 Tyopra 比，Zettlr 的体验确实不是很好。此外，Zettlr 还存在图片默认左对齐、文章字数统计对中英文支持不好等问题。</p>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/09/202205100936007.png" title="图片左对齐，中英文（右上角）混合统计有问题。按理来说统计有 4 千字，这里的统计接近 8 千字。" alt="图片左对齐，中英文（右上角）混合统计有问题。按理来说统计有 4 千字，这里的统计接近 8 千字。" />
+<figcaption aria-hidden="true">图片左对齐，中英文（右上角）混合统计有问题。按理来说统计有 4 千字，这里的统计接近 8 千字。</figcaption>
+</figure>
+<p>我希望的是图片可以默认居中对齐，然后中英文混输的字数统计可以准确一点。前者可以通过自定义 <ruby>CSS（层叠样式表）<rt>Cascading Style Sheets</rt></ruby> 进行修改，后者只能修改源码了。</p>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/09/202205100942279.png" title="修改后的效果" alt="修改后的效果" />
+<figcaption aria-hidden="true">修改后的效果</figcaption>
+</figure>
+<p>既然要修改源码，索性一并修改 <ruby>CSS（层叠样式表）<rt>Cascading Style Sheets</rt></ruby> 的源码。因此这就是接下来的工作。接下来的修改在 Zettlr 2.2.5 和 2.2.6（最新版） 版本都是通用的。以后的版本可能在代码上有所不同，但本修改应该仍然起作用。由于是自己修改源码，每次发布新版的时候都需要手动修改。一个好的解决办法是给 GitHub 上的维护着提个 issue 或者直接拉取分支和人家一起干（这不是我该干的）。</p>
+<h1 id="开工">开工</h1>
+<p>开始之后需要你的电脑安装这几样东西：</p>
+<ol type="1">
+<li><a href="https://nodejs.cn" title="Node.js">Node.js</a>，让 JavaScript 脱离浏览器。版本什么其实不重要，不要太旧就行。Linux 发行版一般可以通过命令行安装，例如我的 Manjaro ：<code>sudo pacman -S nodejs --noconfirm</code>。</li>
+<li><a href="https://www.yarnpkg.cn" title="Yarn">Yarn</a>，JavaScript 软管理包，用于拉取源码所需的各个包。Linux 发行版一般可以通过命令行安装，例如我的 Manjaro：<code>sudo pacman -S yarn --noconfirm</code>。</li>
+<li><a href="https://git-scm.com" title="Git">Git</a>，分布式版本管理系统，用于从 GitHub 拉取 Zettlr 源码。这个是可选的——因为可以直接从 GitHub 上下载源码，不一定通过 Git 拉取。</li>
+</ol>
+<p>Windows 系统需要到官网下载，当然，如果你使用 <a href="https://chocolatey.org" title="Chocolatey">Chocolatey</a> 等 Windows 下的包管理器的话也可以选择直接使用这个管理器下载——据我所知，这个包管理器现在已经包含了许多的软件。</p>
+<h2 id="获取-zettlr-源码">获取 Zettlr 源码</h2>
+<p>获取 Zettlr 源码有两种方式，分别是 Git 拉取和 GitHub 直接下载。</p>
+<ol type="1">
+<li>Git 拉取。</li>
+</ol>
+<p>首先创建一个文件夹用于保存 Zettlr 源码，随便取个名字，这里就叫做 Shr2hst。进入文件夹中，并通过<ruby>克隆<rt>clone</rt></ruby>指令拉取源码。</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> mkdir ~/Shr2hst <span class="kw">&amp;&amp;</span> <span class="bu">cd</span> ~/Shr2hst</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> git clone https://github.com/zettlr/zettlr</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">Cloning</span> into <span class="st">&#39;zettlr&#39;</span>...</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">remote:</span> Enumerating objects: 47557, done.</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">remote:</span> Counting objects: 100% <span class="er">(</span><span class="ex">3/3</span><span class="kw">)</span><span class="ex">,</span> done.</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="ex">remote:</span> Compressing objects: 100% <span class="er">(</span><span class="ex">3/3</span><span class="kw">)</span><span class="ex">,</span> done.</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="ex">remote:</span> Total 47557 <span class="er">(</span><span class="ex">delta</span> 0<span class="kw">)</span><span class="ex">,</span> reused 0 <span class="er">(</span><span class="ex">delta</span> 0<span class="kw">)</span><span class="ex">,</span> pack-reused 47554</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="ex">Receiving</span> objects: 100% <span class="er">(</span><span class="ex">47557/47557</span><span class="kw">)</span><span class="ex">,</span> 105.81 MiB <span class="kw">|</span> <span class="ex">1.88</span> MiB/s, done.</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="ex">Resolving</span> deltas: 100% <span class="er">(</span><span class="ex">36147/36147</span><span class="kw">)</span><span class="ex">,</span> done.</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ls</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="ex">zettlr</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> cd zettlr</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ls</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="ex">CHANGELOG.md</span>          forge.config.js  scripts      tsconfig.json</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="ex">CITATION.cff</span>          LICENSE          SECURITY.md  webpack.main.config.js</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="ex">CODE_OF_CONDUCT.md</span>    package.json     source       webpack.renderer.config.js</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="ex">CONTRIBUTING.md</span>       README.md        static       webpack.rules.js</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="ex">electron-builder.yml</span>  resources        test         yarn.lock</span></code></pre></div>
+<p>这个操作一般会比较慢——国内一直比较慢，所以需要耐心。进入 Zettlr 文件夹之后可以看到许多的文件，其中 source 文件夹就是我们的源码所在的位置。</p>
+<ol start="2" type="1">
+<li>GitHub 下载压缩包。</li>
+</ol>
+<p>打开浏览器，输入 <code>https://github.com/zettlr/zettlr</code> 进入 GitHub 界面，选择 Code 中的 Download ZIP 进行下载。</p>
+<p><img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/09/202205101008484.png" /></p>
+<p>下载完成之后可以进行解压。在 Windows ，随便使用一个压缩软件就可以解压。在 Linux 中可以使用 unzip 命令解压，效果如下。</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> unzip Zettlr-develop.zip</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ls</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">Zettlr-develop</span>  Zettlr-develop.zip</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> cd Zettlr-develop</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ls</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="ex">CHANGELOG.md</span>          forge.config.js  scripts      tsconfig.json</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="ex">CITATION.cff</span>          LICENSE          SECURITY.md  webpack.main.config.js</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="ex">CODE_OF_CONDUCT.md</span>    package.json     source       webpack.renderer.config.js</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="ex">CONTRIBUTING.md</span>       README.md        static       webpack.rules.js</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="ex">electron-builder.yml</span>  resources        test         yarn.lock</span></code></pre></div>
+<h2 id="字数统计">字数统计</h2>
+<p>首先修改我们的最初目标中英文混合的字数统计。这是一个 TypeScript 文件，位于 source/common/util/count-words.ts。</p>
+<p>Windows 用户，建议通过文件管理找到这个文件，然后使用你喜欢的编辑器打开。 Linux 用户可以在命令行上输入 <code>vim source/common/util/count-words.ts</code> 直接打开文件进行修改。</p>
+<p>转到最后一行，把 44 到49 行的代码删掉或注释掉，在后面添加以下代码。</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>  <span class="ex">content</span> = content.replace<span class="er">(</span><span class="ex">/</span><span class="er">(</span><span class="ex">\r\n+</span><span class="kw">|</span><span class="ex">\s+</span><span class="kw">|</span> <span class="ex">+</span><span class="kw">)</span><span class="ex">/g,</span> <span class="st">&quot;𰻝&quot;</span><span class="kw">);</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="ex">content</span> = content.replace<span class="er">(</span><span class="ex">/[\x00-\xff]/g,</span> <span class="st">&quot;w&quot;</span><span class="kw">);</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="ex">content</span> = content.replace<span class="er">(</span><span class="ex">/w+/g,</span> <span class="st">&quot;*&quot;</span><span class="kw">);</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="ex">content</span> = content.replace<span class="er">(</span><span class="ex">/𰻝+/g,</span> <span class="st">&quot;&quot;</span><span class="kw">);</span></span></code></pre></div>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/09/202205101026625.png" title="未更改" alt="未更改" />
+<figcaption aria-hidden="true">未更改</figcaption>
+</figure>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/09/202205101030724.png" title="更改后" alt="更改后" />
+<figcaption aria-hidden="true">更改后</figcaption>
+</figure>
+<p>保存退出。这几行代码的统计方式虽然原始，但是十分高效——和 Word、WPS Word 的统计基本是一样的。代码里的“<ruby>𰻝<rt>biáng</rt></ruby>”字如果打不出来可以使用其他生僻字代替，例如“ <ruby>龘<rt>dá</rt></ruby>”“ <ruby>爨<rt>cuàn</rt></ruby>”“<ruby>厶<rt>sī</rt></ruby>”“ <ruby>鬱<rt>yù</rt></ruby>”“<ruby>𣊧<rt>lǎng</rt></ruby>”等等。其实上面的统计很简单，大概意思是：先将空格符、回车符、换行符换成一个生僻字，然后将拉丁字母替换成 w ，在把以生僻字隔离的一个至多个 w 替换成 * ，然后减去生僻字就是所有的字数了。</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 举个例子，看下面的文字</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">我</span> Wǒ 是 shì 爱 aì 南 nán 开 kāi 的 de 。</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">俺也一样。</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 替换后</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="ex">我𰻝Wǒ𰻝是𰻝shì𰻝爱𰻝aì𰻝南𰻝nán𰻝开𰻝kāi𰻝的𰻝de𰻝。𰻝俺也一样。𰻝</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co"># 替换拉丁字母</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="ex">我𰻝ww𰻝是𰻝www𰻝爱𰻝ww𰻝南𰻝www𰻝开𰻝www𰻝的𰻝w𰻝。𰻝俺也一样。𰻝</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="co"># 去掉拉丁字母</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="ex">我𰻝*𰻝是𰻝*𰻝爱𰻝*𰻝南𰻝*𰻝开𰻝*𰻝的𰻝*𰻝。𰻝俺也一样。𰻝</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="co"># 去掉生僻字</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="co"># 1 2 3  4 5 6 7 8 9 10 11 12 13 14 15 16 17 18</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a> <span class="ex">我</span> <span class="pp">*</span> 是 <span class="pp">*</span> 爱<span class="pp">*</span> 南<span class="pp">*</span> 开<span class="pp">*</span>  的 <span class="pp">*</span>  。 俺 也 一 样 。 </span></code></pre></div>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/10/202205101207897.png" alt="以防出现方框" />
+<figcaption aria-hidden="true">以防出现方框</figcaption>
+</figure>
+<h2 id="图片居中">图片居中</h2>
+<p>图片居中的源码位于 source/common/modules/markdown-editor/editor.less 文件中，使用任意文本编辑器打开。转到 217 行——或者慢慢找也行。在 figture 里边的 img 添加 <code>margin: 0 auto;</code>，表示居中对齐。保存退出。</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> vim source/common/modules/markdown-editor/editor.less</span></code></pre></div>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/09/202205101049346.png" title="未修改" alt="未修改" />
+<figcaption aria-hidden="true">未修改</figcaption>
+</figure>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/09/202205101050726.png" title="修改后" alt="修改后" />
+<figcaption aria-hidden="true">修改后</figcaption>
+</figure>
+<p>这一部分是前端知识，知道这么回事就行。</p>
+<h1 id="编译">编译</h1>
+<p>编译之前下载依赖包，执行一下命令。</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> yarn install <span class="at">--frozen-lockfile</span></span></code></pre></div>
+<p>确认安装完依赖包之后就可以进行编译。</p>
+<p>编译选项包括：</p>
+<ul>
+<li><code>package:mac-x64</code> (Intel-based Macs)</li>
+<li><code>package:mac-arm</code> (Apple Silicon-based Macs)</li>
+<li><code>package:win-x64</code> (Intel-based Windows)</li>
+<li><code>package:win-arm</code> (ARM-based Windows)</li>
+<li><code>package:linux-x64</code> (Intel-based Linux)</li>
+<li><code>package:linux-arm</code> (ARM-based Linux)</li>
+</ul>
+<p>如果不知道自己的系统是啥构架，直接使用 <code>yarn package</code> 就可以了。</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> yarn package:linux-x64 <span class="co"># 这个是编译 Linux 的包</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Checking your system</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Preparing native dependencies</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Compiling Main Process Code</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Compiling Renderer Template</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Compiling Renderer Preload: main_window</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Compiling Renderer Preload: print</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Compiling Renderer Preload: log_viewer</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Compiling Renderer Preload: quicklook</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Compiling Renderer Preload: preferences</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Compiling Renderer Preload: tag_manager</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Compiling Renderer Preload: paste_image</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Compiling Renderer Preload: error</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Compiling Renderer Preload: about</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Compiling Renderer Preload: stats</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Compiling Renderer Preload: assets</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Compiling Renderer Preload: update</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Compiling Renderer Preload: project_properties</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Preparing to Package Application for arch: x64</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Preparing native dependencies</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="ex">✔</span> Packaging Application</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a><span class="ex">Done</span> in 236.96s.</span></code></pre></div>
+<p>编译完成，接下来就是打包。</p>
+<p>打包选项包括：</p>
+<ul>
+<li><code>release:mac-x64</code> (Intel-based Macs)</li>
+<li><code>release:mac-arm</code> (Apple Silicon-based Macs)</li>
+<li><code>release:win-x64</code> (Intel-based Windows)</li>
+<li><code>release:win-arm</code> (ARM-based Windows)</li>
+<li><code>release:linux-x64</code> (Intel-based Linux)</li>
+<li><code>release:linux-arm</code> (ARM-based Linux)</li>
+</ul>
+<p>Linux 系统打包会生成多个安装包，如 deb、rpm、zip 和 Appimage。这个过程可能还会失败。由于 Appimage 包是公用包，几乎所有的 Linux 系统都可以使用，所以我建议按照这个来打包。好处是通用、简单，缺点是有点大。</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> yarn release:linux-x64 <span class="co"># 生成所有预定义的包</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> yarn electron-builder <span class="at">--linux</span> AppImage <span class="at">--x64</span> <span class="at">--publish</span> never <span class="at">--prepackaged</span> out/Zettlr-linux-x64 <span class="co"># 只生成 Appimage包</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="ex">•</span> electron-builder  version=23.0.3 os=5.15.32-1-MANJARO</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="ex">•</span> loaded configuration  file=/root/Shr2hst/zettlr/electron-builder.yml</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="ex">•</span> writing effective config  file=release/builder-effective-config.yaml</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="ex">•</span> building        target=AppImage arch=x64 file=release/Zettlr-2.2.6-x86_64.AppImage</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="ex">Done</span> in 8.78s.</span></code></pre></div>
+<p>打包完成后，所有的包都在 Zettlr 根目录下的 release 文件夹中。Windows 系统可以直接运行安装。Linux 系统的 Appimage 包还有点事要做。</p>
+<h1 id="appimage-包">Appimage 包</h1>
+<p>首先赋予 Appimage 包可执行权限。</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> chmod u+x Zettlr-2.2.6-x86_64.AppImage</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> mkdir <span class="at">-p</span> ~/.local/bin/</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> cp Zettlr-2.2.6-x86_64.AppImage ~/.local/bin/</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ln <span class="at">-s</span> ~/.local/bin/Zettlr-2.2.6-x86_64.AppImage  ~/.local/bin/zettlr</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ./Zettlr-2.2.6-x86_64.AppImage <span class="at">--appimage-extract</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> mkdir <span class="at">-p</span> ~/.local/share/applications/</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> mkdir <span class="at">-p</span> ~/.local/share/icons/</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> cp squashfs-root/zettlr.desktop ~/.local/share/applications/</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> cp squashfs-root/zettlr.png ~/.locals/share/icons/</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> rm <span class="at">-rf</span> squashfs-root</span></code></pre></div>
+<p>输入 <code>vim ~/.local/share/appications/zettlr.desktop</code> 修改</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="va">Exec</span><span class="op">=</span>AppRun <span class="ex">--no-sandbox</span> %U</span></code></pre></div>
+<p>为</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="va">Exec</span><span class="op">=</span>zettlr <span class="ex">--no-sandbox</span> %U</span></code></pre></div>
+<p>保存退出。至此，Zettlr Appimage 已经按转完毕，可以直接从桌面启动了。如果是 Windows 就没有这么多的麻烦。</p>
+<p>Zettlr 的源码可以删掉也可以保留——爱咋咋地。如果想给 Zettlr 添加功能的话可以自己在源码的基础上修改，我对 Zettlr 还是挺满意的。</p>
+<h1 id="后语">后语</h1>
+<p>这篇博客无非就是记录一下自己修改的 Zettlr 的经历（虽然只是改了一丢丢）。这里可以谈谈使用 Manjaro 发现的问题。</p>
+<p>记得在写安装常用软件教程的时候我说过自己的 Manjaro 使用不了 Flameshot 截图软件，其实还包括 Shutter、Deepin-screenshot、Wemeet 等等软件。后两者存在的问题是：可以正常使用，但是截图截的是黑屏、共享的也是黑屏。不信邪的我源码编译了 Flameshot，结果发现还是一样无法使用。</p>
+<p>最近转念一想：好家伙，原来是 GNOME 4.1 之后的窗口系统后端默认是 Wayland。Wayland 是新生代，有天然的优势，但很多软件都没有支持，所以录屏、截屏甚至共享屏幕都使用的 X11 的接口，这自然就出现黑屏。</p>
+<p>GNOME 也考虑到这一点，所以在用户登陆界面的右下角提供了一个后端选择选项，就是一个齿轮模样。其中的选项：</p>
+<ul>
+<li>GNOME，表示默认使用 Wayland 后端。</li>
+<li>GNOME Classic，是经典的 GNOME 后端，不启用各种插件。</li>
+<li>GNOME Xorg，启用 X11 后端。</li>
+</ul>
+<p>启用 X11 虽然可以使用我上面提到的软件，但是我发现它不像 Wayland 默认支持<ruby>触摸板手势<rt>Touchpad Gestures</rt></ruby>。这个应该可以通过安装 GNOME Shell <ruby>插件<rt>Extensions</rt></ruby> X11 Gestures 支持操作。反正现在我还是安于 Wayland 后端。</p>
+</div>
+
+  <nav class="float-nav" aria-label="快捷导航">
+  <button type="button" class="fn-btn" id="fn-list" title="返回列表" aria-label="返回列表">
+    
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+       <line x1="8" y1="6" x2="21" y2="6"/>
+       <line x1="8" y1="12" x2="21" y2="12"/>
+       <line x1="8" y1="18" x2="21" y2="18"/>
+       <circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>
+    </svg>
+  </button>
+  <button type="button" class="fn-btn" id="fn-top" title="回到顶部" aria-label="回到顶部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 15 12 9 18 15"/>
+        </svg>
+      </button>
+      <button type="button" class="fn-btn" id="fn-bottom" title="回到底部" aria-label="回到底部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+    </nav>
+
+  <nav class="post-nav">
+    
+      <a class="prev" href="/posts/%e6%9e%81%e7%ae%80-VIM-%e5%85%a5%e9%97%a8/"><span class="label">← 上一篇</span><span class="title">极简 VIM 入门</span></a>
+    
+    
+      <a class="next" href="/posts/Zettlr-%e7%bc%96%e8%be%91%e5%99%a8%e9%83%a8%e5%88%86%e5%8a%9f%e8%83%bd%e4%bc%98%e5%8c%96%e2%80%94%e2%80%94%e7%bd%91%e9%a1%b5%e5%85%83%e7%b4%a0%e5%8f%8a%e6%97%b6%e6%b8%b2%e6%9f%93/"><span class="label">下一篇 →</span><span class="title">Zettlr 编辑器部分功能优化——网页元素及时渲染</span></a>
+    
+  </nav>
+</article>
+
+<aside id="toc-panel" class="toc-panel" aria-hidden="true">
+  <button id="toc-toggle" class="toc-toggle" title="目录">目录</button>
+  <nav class="toc-body"></nav>
+</aside>
+
+
+</main>
+<footer class="site-footer">
+  <span>© chunshuyumao</span>
+  <a href="/rss.xml">RSS</a>
+</footer>
+<script src="/js/theme.js"></script>
+<script src="/js/code-copy.js"></script>
+<script src="/js/toc.js"></script>
+<script src="/js/float-nav.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,402 @@
+
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>基于百度翻译 API：手撸一个命令行翻译脚本 · 椿树与猫</title>
+
+<link rel="canonical" href="https://chunshuyumao.github.io/posts/%e5%9f%ba%e4%ba%8e%e7%99%be%e5%ba%a6%e7%bf%bb%e8%af%91-API%ef%bc%9a%e6%89%8b%e6%92%b8%e4%b8%80%e4%b8%aa%e5%91%bd%e4%bb%a4%e8%a1%8c%e7%bf%bb%e8%af%91%e8%84%9a%e6%9c%ac/">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/highlight.css">
+<link rel="alternate" type="application/rss+xml" href="/rss.xml">
+<script>
+(function(){var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark';})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">椿树与猫</a>
+  <nav>
+    <a href="/archives/">归档</a>
+    <a href="/tags/">标签</a>
+    <a href="/search/">搜索</a>
+    <button id="theme-toggle" title="切换主题">◐</button>
+  </nav>
+</header>
+<main>
+
+  
+<article class="post">
+  <h1>基于百度翻译 API：手撸一个命令行翻译脚本</h1>
+  <div class="meta">
+    <time datetime="2022-03-24">2022年3月24日</time>
+    · <a class="tag" href="/tags/%e7%bf%bb%e8%af%91/">翻译</a> 
+  </div>
+
+  <details class="toc-mobile">
+    <summary>目录</summary>
+    <nav class="toc-body"></nav>
+  </details>
+
+  <div class="prose"><h1 id="前言">前言</h1>
+<p>今 天费了九牛二虎之力，手撸了命令行翻译软件。原本是件好事，晚上准备记录的时候遇见了一件伤心事：我的 Gitee 图床仓库被屏蔽了。不大清楚为什么自己的图片外链访问过多？想想 PicGO 上是使用 Gitee 的不在少数，偏偏我遇上了。看来自己的博客每次都有成千上万人浏览。不过我本就没有准备在一棵树上吊死，我还有 sm.ms 图床，虽然慢了点。卑躬屈膝地给 Gitee 管理员写了封信，好歹让我能备份自己的图片吧，咱也没啥要求了。既然如此，大家还是好好考虑一下要不要用 Gitee，至少目前我是没办法用了。</p>
+<p>闲话少叙，正事还没讲呢。</p>
+<p>一直以来我都是用 translate-shell<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>，一个简单的命令行翻译软件，给自己翻译。最近想想，我好像之前申请过百度翻译开放平台的一个账号。那时候我还用 Windows，所以也使用<strong>知云文献翻译</strong><a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>。<strong>知云文献翻译</strong>还是很良心的，可惜没有 Linux 平台。<strong>知云</strong>允许自定义<ruby>百度翻译API<rt>Application Programming Interface</rt></ruby>，好奇心驱使下我就申请了百度翻译的账号。后来用了多少没看，文献也啥好翻译的，时不时查一个词还不错。</p>
+<p>translate-shell<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a> 功能强大，如果使用 Linux，可以直接命令行安装，我用的 Manjaro Linux, 所以安装方式是：</p>
+<pre class="shell"><code>sudo pacman -S translate-shell</code></pre>
+<p>其他发行版就用你们熟悉的方式吧。安装完成之后使用 <code>trans</code> 进行翻译。具体可以参照<ruby>帮助<rt>man</rt></ruby>。</p>
+<p>使用一阵子之后，我突然也想搞自己的翻译软件？当然，我打算用 shell/bash 直接写个脚本。其实这样也有好处：好歹让我习惯 bash 的用法。话不多少，准备：</p>
+<ol type="1">
+<li>百度翻译开发账号<a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a></li>
+<li>Linux 平台，可以是<ruby>适用于 Windows 的 Linux 子系统( WSL )<rt>Windows Subversion for Linux</rt></ruby>，Linux 虚拟机、主机、服务器，Cygwin<a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a>，也许 Windows 上的 Git Bash 也可以？</li>
+</ol>
+<p>我使用的是 Manjaro 5.15 内核，bash 是 5.1。其实这些都不用在意：我列出来就是假装自己很懂而已，大多数情况下这些东东都是兼容的。</p>
+<h1 id="申请百度翻译账号">申请百度翻译账号</h1>
+<p>开工之前，我们先去百度翻译官网申请一个账号：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203/202203250946067.png" alt="申请账号" />
+<figcaption aria-hidden="true">申请账号</figcaption>
+</figure>
+<p>申请完之后选择<strong>文档与支持–&gt;开发者文档</strong>，选择右边的<strong>开通链接</strong>，选择<strong>通用翻译</strong>。其他的服务以后有兴趣自己试试。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251000872.png" alt="开通链接" />
+<figcaption aria-hidden="true">开通链接</figcaption>
+</figure>
+<p>填申请。因为我已经申请过通用翻译，所以这里开了一个其他翻译方式，对照着看就差不多了。填完之后直接申请，基本秒通过。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251002303.png" alt="申请" />
+<figcaption aria-hidden="true">申请</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251004510.png" alt="通过" />
+<figcaption aria-hidden="true">通过</figcaption>
+</figure>
+<p>完成之后选择<strong>开发者信息</strong>，记住右边的 <strong>APP ID</strong> 和密<ruby>钥<rt>yuè</rt></ruby>。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251028435.png" alt="重要东东" />
+<figcaption aria-hidden="true">重要东东</figcaption>
+</figure>
+<p>选择<strong>文档与支持</strong>，<strong>接入服务</strong>版块介绍了<strong>通用翻译</strong>的一些信息，基础的翻译而已，不用太较真——<strong>开发者文档</strong>有<strong>通用翻译</strong>使用的介绍。接下来我们基本都是看<strong>通用翻译</strong>的<strong>开发文档</strong>。很大程度上，大家可以自己动手造，用不着看我的演示。不过我还是介绍自己踩过的坑。百度的开发者文档做的还挺好，后面还有各种语言的事例，如果不使用 Bash 的话可以看看——我之前也用 Python 写过一个，觉得还可以。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251029605.png" alt="文档支持" />
+<figcaption aria-hidden="true">文档支持</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251031898.png" alt="通用翻译" />
+<figcaption aria-hidden="true">通用翻译</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251032376.png" alt="使用方式" />
+<figcaption aria-hidden="true">使用方式</figcaption>
+</figure>
+<h1 id="开始制作">开始制作</h1>
+<p>我后面基本是按照百度翻译的文档进行介绍，所以难免有抄袭的铁证。</p>
+<p>首先是<strong>通用翻译</strong>的地址</p>
+<pre class="shell"><code>https://fanyi-api.baidu.com/api/trans/vip/translate</code></pre>
+<p>随便打开一个 Shell 脚本文件。我用 VIM 编辑器，所以使用 VIM 打开。</p>
+<pre class="shell"><code>vim mt.sh</code></pre>
+<blockquote>
+<p>因为 Bash 兼容性很强，现在的 Linux 基本都是配置 Bash，所以我可能会 Shell 和 Bash 混用，大家只要知道我讲的是 Bash 就行了。</p>
+<p>Bash 是 Bourne Again Shell 的缩写，以前有个 Bourne Shell, 所以是 Again .</p>
+<p>文件名叫做 mt.sh 是因为它是 My Translater，懒得写那么多字母，干脆就是 mt.</p>
+</blockquote>
+<p>在脚本最上面写下</p>
+<pre class="shell"><code>#!/bin/bash
+# encoding:utf-8</code></pre>
+<p>​ <img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251048397.png" alt="杀棒(shabang)" /></p>
+<blockquote>
+<p><code>#！</code> 这个符号读作 shabang 或者 hashbang. 它的作用不用深究，例行公事写下来就行。</p>
+<p>下面的 <code>encoding</code> 相信写过 Python 的人都比较习惯，例行公事，不写也没事。</p>
+</blockquote>
+<p>接下来就是写下自己的信息，HTTPS 地址和 APPID、密钥等。<code>declare -r</code> 声明这些是常量( Read Only )，可有可无，例行公事。文档中还提到 Salt 参数，说是一个随机码，既然是随机的，我们也随便给它一个。</p>
+<pre class="shell"><code># 翻译 HTTPS 地址
+declare -r basic_url=&quot;https://fanyi-api.baidu.com/api/trans/vip/translate&quot;
+# APPID
+declare -r appid=&quot;20222231001673136&quot;
+# 密钥
+declare -r token=&quot;L4Jr77zOjy91cKx9_4oP&quot;</code></pre>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251053579.png" alt="信息" />
+<figcaption aria-hidden="true">信息</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251055525.png" alt="Salt" />
+<figcaption aria-hidden="true">Salt</figcaption>
+</figure>
+<p>在 Linux 系统生成随机数的方式还是蛮多，我对 <code>openssl rand</code> 比较满意，所以就用它了，在自己的脚本中写入:</p>
+<pre class="shell"><code>declare -r salt=$(openssl rand -base64 18|cut -c 10)</code></pre>
+<ol type="1">
+<li>先看内部， <code>openssl rand</code> 是一条指令，用于生成随机数，<code>-base64</code> 是使用 64 个可打印的字符，<code>18</code> 表示我要生成 18 个字符。</li>
+<li><code>|</code> 在 Linux 中表示<strong>管道符</strong>，意思是把右边输出当作左边的输入。也就是说，<strong>管道符</strong>右边的输出是左边的输入。不了解也没事，知道这么一件事就可以了。</li>
+<li><code>cut</code> 表示截断输入，通常是字符或者文件。<code>-c</code> 表示按照字符截断，<code>10</code> 表示截取第 10 个字符。如果想截取 10 个字符，需要用 <code>1-10</code>。原本我是想截取 10 个的，但是发现的时候已经截图了，那就算了。</li>
+<li><code>$()</code> 表示获取括号里边计算的结果。简而言之就是，获取括号里指令的结果。</li>
+</ol>
+<p>上面的 <code>cut -c 10</code> 指令可有可无，一来文档没有说 Salt 有没有长度限制，二来其实管道符右边的式子也可以控制生成的长度。随便吧，最简单就是以下的表示：</p>
+<pre class="shell"><code>declare -r salt=$(openssl rand -base64 10)</code></pre>
+<h2 id="签名">签名</h2>
+<p>接下来准备生成<ruby>签名<rt>sign</rt></ruby>。什么是<ruby>签名<rt>sign</rt></ruby>？其实就是我们翻译的请求信息。根据文档要求，签名应该长这样:</p>
+<pre class="shell"><code>MD5(appid+q+salt+token)</code></pre>
+<p>其中，<code>q</code> 是 query 的缩写，就是我们想要翻译的文字，UTF-8 编码——不了解编码不用管，知道就行。</p>
+<p>我们准备了 appid、salt 和 token 了，现在只差 q。为了方便调试，我们声明一个 q, 取名 query。</p>
+<pre class="shell"><code>delcare query=&quot;like&quot;</code></pre>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251121224.png" alt="query" />
+<figcaption aria-hidden="true">query</figcaption>
+</figure>
+<p>首先拼接字符串，然后取 MD5</p>
+<pre><code>tmpStr=&quot;$appid$query$salt$token&quot;
+sign=$(echo -n tmpStr | md5sum | cut -c 32)</code></pre>
+<p>解释一下，我们用 <code>md5sum</code> 生成 MD5，然后只取 32 个字符——因为文档说我们只需要 32 位。Shell 语言和 Perl 语言很相似，可能在其他高级语言里想要获取某一个变量的值，我们可以直接使用这个变量名；但是在 Shell 里，我们需要用 <code>$</code> 符号获取变量值，最正规的方式是：<code>${appid}</code>。因为要拼接成一个字符串，所以建议拼接的两边加上双引号。Shell 的字符串拼接也很有趣，直接把两个字符串放一起就行了。</p>
+<blockquote>
+<p><code>-n</code> 非常重要，别丢了</p>
+</blockquote>
+<p>举个例子，其他语言的语言拼接：</p>
+<pre class="shell"><code># python
+str1 = &quot;Hello&quot;
+str2 = &quot;World&quot;
+str3 = str1 + str2
+
+# cpp
+std::string str1{ &quot;Hello&quot; };
+std::string str2{ &quot;World&quot; };
+std::string str3{ str1 + str2 };
+
+# lua
+local str1 = &quot;Hello&quot;
+local str2 = &quot;World&quot;
+local str3 = str1..str2
+
+# Shell/Perl
+str1=&quot;Hello&quot;
+str2=&quot;World&quot;
+str3=&quot;$str1$str2&quot;</code></pre>
+<p>闲话少叙，其实上面的两行可以写成一行：</p>
+<pre class="shell"><code>sign=$(echo -n &quot;$appid$query$salt$token&quot; | md5sum | cut -c 32)</code></pre>
+<h2 id="翻译">翻译</h2>
+<p>获取签名之后就可以使用百度翻译提供的 API 翻译了。在 Shell 脚本中，我们使用大名鼎鼎的 cURL 进行网路请求。首先声明，我对 cURL 不熟，一般我都不用它——因为学不会。</p>
+<p>cURL 请求的命令是：</p>
+<pre class="shell"><code>curl url</code></pre>
+<p>所以我们需要提供一个 url. 上面我们准备了百度翻译的 API, 现在开始拼接。在脚本中输入：</p>
+<pre class="shell"><code>url=&quot;$basic_url?q=$query&amp;from=en&amp;to=zh&amp;appid=$appid&amp;salt=$salt&amp;sign=$sign&quot;
+curl &quot;$url&quot;</code></pre>
+<p>或者直接一行</p>
+<pre class="shell"><code>curl &quot;$basic_url?q=$query&amp;from=en&amp;to=zh&amp;appid=$appid&amp;salt=$salt&amp;sign=$sign&quot;</code></pre>
+<p>如果使用 VIM，那就 <kbd>Esc</kbd>，然后输入 <code>:wq</code>，回车退出。在命令行上输入</p>
+<pre class="shell"><code>chmod u+x mt.sh</code></pre>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251220209.png" alt="给予可执行权限" />
+<figcaption aria-hidden="true">给予可执行权限</figcaption>
+</figure>
+<p>输入 <code>./mt.sh</code> 执行脚本。可以看到有返回了，结果就在 <code>dst</code> 里边。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251255943.png" alt="结果" />
+<figcaption aria-hidden="true">结果</figcaption>
+</figure>
+<p>现在要做的就是取出我们的结果，使用 <code>-e</code> 进行转义输入：</p>
+<pre class="shell"><code>result=$(curl &quot;$basic_url?q=$query&amp;from=en&amp;to=zh&amp;appid=$appid&amp;salt=$salt&amp;sign=$sign&quot;)
+echo -e &quot;$result&quot;
+
+# 或者直接一行
+echo -e &quot;$(curl &quot;$basic_url?q=$query&amp;from=en&amp;to=zh&amp;appid=$appid&amp;salt=$salt&amp;sign=$sign&quot;)&quot;</code></pre>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251258949.png" alt="转义" />
+<figcaption aria-hidden="true">转义</figcaption>
+</figure>
+<h2 id="字符串截断">字符串截断</h2>
+<p>在获取结果之前，我们先说说如何在 Shell 中截取字符串。就拿我们上面的字符串做例子。现在我们要做的是把“喜欢”取出来。使用下面的命令：</p>
+<pre class="shell"><code>result=&quot;${result##*dst\&quot;:\&quot;)&quot;
+echo -e ${result%\&quot;\}\]\}}</code></pre>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251308513.png" alt="获取结果" />
+<figcaption aria-hidden="true">获取结果</figcaption>
+</figure>
+<p>解释一下：</p>
+<ol type="1">
+<li><p>首先，分割字符串使用 <code>#</code> 和 <code>%</code> ，前者表示从左往右删除，后者表示从右往左删除。举个例子 <code>str='chunshuyumao'</code> 如果我想删掉 <code>chunshu</code>，就用 <code>${str#chunshu}</code>。如果我懒了，不想写那么多个字母，那就写成这样 <code>${str#*shu}</code>，用 <code>*</code> 表示任意字符，这样只要找到了 <code>shu</code>，就把 <code>shu</code> 和它之前的字符全删掉。同理，<code>%</code> 表示从右边开始算起。那两个 <code>#</code> 表示什么？在 Linux 中有个习惯，两个东西通常表示极端——例如在 VIM 中，<code>d</code> 表示删除，<code>dd</code> 就直接删除一行；<code>y</code> 表示复制，<code>yy</code> 就直接复制一行。<code>#</code> 表示从左边找的第一个符合条件的字符串，两个 <code>#</code> 就是从左边找的最后一个符合条件的字符串。举个例子</p>
+<p><code>str="chunshuyumaoshuzhuang"</code>，如果用 <code>${str#*shu}</code> 就会得到 <code>yumaoshuzhuang</code> ,使用 <code>${str##*shu}</code> 就会得到 <code>zhuang</code>。同理，<code>%%</code> 表示从右边数最后一个匹配的字符串。</p></li>
+<li><p>因为引号( “ ) 是特殊的字符串，所以我们用 <code>\</code> 转义，所以第一行的原本想法是 <code>${result#*dst":"}</code>，加上转义字符之后就是 <code>${result##*dst\":\"}</code>。</p></li>
+<li><p>括号也是特殊字符，所以一并转义</p></li>
+</ol>
+<p>这样就得到结果了。不过大家可能也看到下面的输出了，我们不希望有这个输出。</p>
+<pre class="shell"><code>  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+100    76  100    76    0     0    301      0 --:--:-- --:--:-- --:--:--   301</code></pre>
+<p>在脚本使用 cURL 的后面加上 <code>2&gt;/dev/null</code> 这个语句是把一些不重要的输出放到 <code>/dev/null</code> 这个文件。不用担心，这个文件没啥用。参看下面的结果：</p>
+<pre class="shell"><code>result=$(curl &quot;$basic_url?q=$query&amp;from=en&amp;to=zh&amp;appid=$appid&amp;salt=$salt&amp;sign=$sign&quot; 2&gt;/dev/null)</code></pre>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251326986.png" alt="重定向输出" />
+<figcaption aria-hidden="true">重定向输出</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251329558.png" alt="最后的结果" />
+<figcaption aria-hidden="true">最后的结果</figcaption>
+</figure>
+<p>截至目前，你的脚本看起来是这样的：</p>
+<pre class="shell"><code>#!/bin/bash
+# encoding:utf-8
+
+# 翻译 HTTPS 地址
+declare -r basic_url=&quot;https://api.fanyi.baidu.com/api/trans/vip/translate&quot;
+# 你的 APPID
+declare -r appid=&quot;xxxxxxxxxxxxxxxxxxxx&quot;
+# 你的密钥
+declare -r token=&quot;xxxxxxxxxxxxxxxxxxxx&quot;
+# random code 
+declare salt=$(openssl rand -base64 18|cut -c 1-10)
+
+declare query=&quot;like&quot;
+
+sign=$(echo -n &quot;$appid$query$salt$token&quot; | md5sum | cut -c 1-32)
+result=$(curl &quot;$basic_url?q=$query&amp;from=en&amp;to=zh&amp;appid=$appid&amp;salt=$salt&amp;sign=$sign&quot; 2&gt;/dev/null)
+result=&quot;${result##*dst\&quot;:\&quot;}&quot;
+echo -e ${result%\&quot;\}\]\}}</code></pre>
+<p>既然已经成功了，我们开始修改 query 的内容。</p>
+<h2 id="输入">输入</h2>
+<p>第一个要解决的就是 query 的输入问题。我们希望这样使用自己的翻译器 <code>./mt.sh "English"</code>. Shell 脚本和其他语言一样，可以获取它的命令行参数。听不懂没事，假设我这样调用自己的脚本：</p>
+<pre class="shell"><code>./mt.sh chun shu yu mao</code></pre>
+<p><code>./mt.sh</code>、<code>chun</code>、<code>shu</code>、<code>yu</code>、<code>mao</code> 就是命令行参数。脚本中使用 <code>$n</code> 的方式获取参数，其中 <code>n</code> 表示阿拉伯数字。我下面输出一下参数</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251338985.png" alt="输出参数" />
+<figcaption aria-hidden="true">输出参数</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251338982.png" alt="输出参数" />
+<figcaption aria-hidden="true">输出参数</figcaption>
+</figure>
+<p>知道这个之后，我们修改一下自己的脚本：</p>
+<pre class="shell"><code>declare query=&quot;$1&quot;</code></pre>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251419011.png" alt="桉树输入" />
+<figcaption aria-hidden="true">桉树输入</figcaption>
+</figure>
+<p>单词可以输入了，我们试着输入句子如何？</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251419770.png" alt="句子" />
+<figcaption aria-hidden="true">句子</figcaption>
+</figure>
+<p>失败了，很显然没有结果，我们试着打印 <code>result</code>。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251420484.png" alt="打印结果" />
+<figcaption aria-hidden="true">打印结果</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251428364.png" alt="打印" />
+<figcaption aria-hidden="true">打印</figcaption>
+</figure>
+<p>没有任何反馈。其实这是因为我们的句子有问题，看一下文档：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251428097.png" alt="URL encode" />
+<figcaption aria-hidden="true">URL encode</figcaption>
+</figure>
+<p>我们发送请求的时候需要进行编码。举个例子，上浏览器上搜 <code>I'm so handsome</code> 的时候，地址栏显示是 <code>I'm+so+handsome</code> . 类似这种就是编码——实际并非完全如此，知道大概就行。文档说使用 URL Encoding，直接使用我给的式子就行：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251428869.png" alt="URL encode" />
+<figcaption aria-hidden="true">URL encode</figcaption>
+</figure>
+<pre class="shell"><code>declare query=&quot;$1&quot;
+
+sign=$(echo -n &quot;$appid$query$salt$token&quot; | md5sum | cut -c 1-32)
+
+query=$(echo &quot;$query&quot; | tr -d &#39;\n&#39; | xxd -plain | sed &#39;s/\(..\)/%\1/g&#39;)
+query=$(echo $query | sed &#39;s/ //g&#39; )
+
+result=$(curl &quot;$basic_url?q=$query&amp;from=en&amp;to=zh&amp;appid=$appid&amp;salt=$salt&amp;sign=$sign&quot; 2&gt;/dev/null)
+result=&quot;${result##*dst\&quot;:\&quot;}&quot;
+echo -e ${result%\&quot;\}\]\}}</code></pre>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251437661.png" alt="翻译句子" />
+<figcaption aria-hidden="true">翻译句子</figcaption>
+</figure>
+<p>ok, 基本完成了。到这里，脚本实现翻译已经完成了。如果你觉得这已经不错了，那就可以结束这篇文章了。如果觉得还想要改进，那就继续阅读。</p>
+<h2 id="扩展">扩展</h2>
+<p>我们用脚本和百度翻译 API 完成了自己的第一个翻译脚本。接下来进行多语言拓展。首先我们看一下百度支持的常用翻译：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251441719.png" alt="支持的翻译" />
+<figcaption aria-hidden="true">支持的翻译</figcaption>
+</figure>
+<p>翻译的语言信息要放哪里呢？来看看我们之前写的请求地址：</p>
+<pre class="shell"><code>result=$(curl &quot;$basic_url?q=$query&amp;from=en&amp;to=zh&amp;appid=$appid&amp;salt=$salt&amp;sign=$sign&quot; 2&gt;/dev/null)</code></pre>
+<p>上面我们从哪种语言翻译过去，就使用 <code>from=代号</code>, 翻译成哪种语言就用 <code>to=代号</code>。好的，我们改改，改成翻译为文言文：</p>
+<pre class="shell"><code>result=$(curl &quot;$basic_url?q=$query&amp;from=en&amp;to=wyw&amp;appid=$appid&amp;salt=$salt&amp;sign=$sign&quot; 2&gt;/dev/null)</code></pre>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251447688.png" alt="文言文翻译" />
+<figcaption aria-hidden="true">文言文翻译</figcaption>
+</figure>
+<p>为了让使用者可以控制翻译的设置，我们可以添加一些参数，例如我已经做好的脚本：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251500470.png" alt="help" />
+<figcaption aria-hidden="true">help</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251509696.png" alt="列出支持的语言" />
+<figcaption aria-hidden="true">列出支持的语言</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/202203251513256.png" alt="中英翻译" />
+<figcaption aria-hidden="true">中英翻译</figcaption>
+</figure>
+<p>所以接下来，我们就要实现上面这些功能——不过不是现在。</p>
+<h1 id="相关网址">相关网址</h1>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"><p>https://github.com/soimort/translate-shell/<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"><p>http://www.zhiyunwenxian.cn/<a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn3"><p>https://sourceforge.net/projects/translate-shell.mirror/<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn4"><p>https://fanyi-api.baidu.com/<a href="#fnref4" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn5"><p>https://www.cygwin.com/<a href="#fnref5" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+</div>
+
+  <nav class="float-nav" aria-label="快捷导航">
+  <button type="button" class="fn-btn" id="fn-list" title="返回列表" aria-label="返回列表">
+    
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+       <line x1="8" y1="6" x2="21" y2="6"/>
+       <line x1="8" y1="12" x2="21" y2="12"/>
+       <line x1="8" y1="18" x2="21" y2="18"/>
+       <circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>
+    </svg>
+  </button>
+  <button type="button" class="fn-btn" id="fn-top" title="回到顶部" aria-label="回到顶部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 15 12 9 18 15"/>
+        </svg>
+      </button>
+      <button type="button" class="fn-btn" id="fn-bottom" title="回到底部" aria-label="回到底部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+    </nav>
+
+  <nav class="post-nav">
+    
+      <a class="prev" href="/posts/%e6%9c%8d%e5%8a%a1%e5%99%a8%e5%ae%89%e8%a3%85RStudio-Server/"><span class="label">← 上一篇</span><span class="title">服务器安装 RStudio-Server</span></a>
+    
+    
+      <a class="next" href="/posts/%e5%9f%ba%e4%ba%8e%e7%99%be%e5%ba%a6%e7%bf%bb%e8%af%91-API%ef%bc%9a%e6%89%8b%e6%92%b8%e4%b8%80%e4%b8%aa%e5%91%bd%e4%bb%a4%e8%a1%8c%e7%bf%bb%e8%af%91%e8%84%9a%e6%9c%ac-%e8%bf%9b%e9%98%b6/"><span class="label">下一篇 →</span><span class="title">基于百度翻译 API：手撸一个命令行翻译脚本--进阶</span></a>
+    
+  </nav>
+</article>
+
+<aside id="toc-panel" class="toc-panel" aria-hidden="true">
+  <button id="toc-toggle" class="toc-toggle" title="目录">目录</button>
+  <nav class="toc-body"></nav>
+</aside>
+
+
+</main>
+<footer class="site-footer">
+  <span>© chunshuyumao</span>
+  <a href="/rss.xml">RSS</a>
+</footer>
+<script src="/js/theme.js"></script>
+<script src="/js/code-copy.js"></script>
+<script src="/js/toc.js"></script>
+<script src="/js/float-nav.js"></script>
+
+</body>
+</html>

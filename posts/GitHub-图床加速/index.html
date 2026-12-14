@@ -1,0 +1,172 @@
+
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub 图床加速 · 椿树与猫</title>
+
+<link rel="canonical" href="https://chunshuyumao.github.io/posts/GitHub-%e5%9b%be%e5%ba%8a%e5%8a%a0%e9%80%9f/">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/highlight.css">
+<link rel="alternate" type="application/rss+xml" href="/rss.xml">
+<script>
+(function(){var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark';})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">椿树与猫</a>
+  <nav>
+    <a href="/archives/">归档</a>
+    <a href="/tags/">标签</a>
+    <a href="/search/">搜索</a>
+    <button id="theme-toggle" title="切换主题">◐</button>
+  </nav>
+</header>
+<main>
+
+  
+<article class="post">
+  <h1>GitHub 图床加速</h1>
+  <div class="meta">
+    <time datetime="2022-05-23">2022年5月23日</time>
+    · <a class="tag" href="/tags/Fluid/">Fluid</a> <a class="tag" href="/tags/%e5%9b%be%e5%ba%8a/">图床</a> 
+  </div>
+
+  <details class="toc-mobile">
+    <summary>目录</summary>
+    <nav class="toc-body"></nav>
+  </details>
+
+  <div class="prose"><h1 id="前言">前言</h1>
+<p>图床迁移到 GitHub 之后，我也面临 DNS 污染的问题。图片保存在 GitHub 通常不会有什么问题，就是访问比较慢，国内如此。想要加速，我们就的使用 CDN 加速。</p>
+<p>CDN<ruby>（内容分发网络）<rt>Content Delivery Network</rt></ruby> 尽可能避开互联网上有可能影响数据传输速度和稳定性的瓶颈和环节，使内容传输的更快、更稳定。一句话总结，就是让距离最近的服务器响应请求，加快网络内容的传输。一般用于加速静态资源，如网站上面上传的图片、媒体等。</p>
+<p>通常我们使用的是 <a href="https://www.jsdelivr.com/" title="JsDelivr">JsDelivr</a>，一个免费、可靠的 CDN 加速。下面是官网，主页面直接放了大量的使用方法：</p>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/23/202205231714065.png" title="JsDelivr 官网主页" alt="JsDelivr 官网主页" />
+<figcaption aria-hidden="true">JsDelivr 官网主页</figcaption>
+</figure>
+<h1 id="测试">测试</h1>
+<p>首先找一张 GitHub 上的图片，我这里选了一张之前用过的 Zettlr 官网的图片，地址是</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>https://raw.githubusercontent.com/chunshuyumao/202203bf/master/202203132034512.png</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>或者</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>https://github.com/chunshuyumao/202203bf/raw/master/202203132034512.png</span></code></pre></div>
+<p>效果如下——一般是看不到下面的图片的，也不排除图片可以显示，只是加载比较慢。</p>
+<figure>
+<img src="https://raw.githubusercontent.com/chunshuyumao/202203bf/master/202203132034512.png" title="未加速前 Zettlr 官网图片" alt="未加速前 Zettlr 官网图片" />
+<figcaption aria-hidden="true">未加速前 Zettlr 官网图片</figcaption>
+</figure>
+<p>要使用 CDN 加速，需要把地址改成下面的形式</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203132034512.png</span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203bf@master/202203132034512.png" title="JsDelivr 加速后的 Zettlr 编辑器官网主页图片" alt="JsDelivr 加速后的 Zettlr 编辑器官网主页图片" />
+<figcaption aria-hidden="true">JsDelivr 加速后的 Zettlr 编辑器官网主页图片</figcaption>
+</figure>
+<p>可以看到，要加速 GitHub 的图片，加速地址是这样的</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>https://cdn.jsdelivr.net/gh/github帐号名/仓库名@分支名/图片名</span></code></pre></div>
+<p>其中，分支名一般是主分支，也就是 master 或者 main，至于到底是哪个，要是看你的仓库的主分支。</p>
+<h1 id="picgo-加速">PicGo 加速</h1>
+<p>如果使用 GitHub 作为图床，建议配合 PicGo 使用。使用 PicGo ，需要修改 GitHub 的配置。打开 PicGo，转到 GitHub 设置，按照下面进行配置。</p>
+<p>首先，分支名要写你的 GitHub 分支，我这里是 main 分支。其次写自定义域名，格式和上面说的一样。这样，PicGo 上传后会自动返回加速后的地址。</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>https://cdn.jsdelivr.net/gh/GitHub帐号/仓库名@分支名</span></code></pre></div>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/23/202205231727605.png" title="PicGo 中的 GitHub 设置" alt="PicGo 中的 GitHub 设置" />
+<figcaption aria-hidden="true">PicGo 中的 GitHub 设置</figcaption>
+</figure>
+<h1 id="hexo-加速">Hexo 加速</h1>
+<p><code>cdn.jsdelivr.net</code> 加速也不一定完全可靠，比如前几天这个加速也样被污染了。<code>cdn.jsdelivr.net</code> 使用不了，我们可以改成 <code>fastly.jsdelivr.net</code> 或者 <code>gcore.jsdelivr.net</code>。如果使用 Hexo 管理静态博客，我们可能需要修改博客中的图片地址。</p>
+<p>如果不嫌麻烦，可以使用文本编辑器直接全局修改。例如在 Linux 系统上使用 <ruby>SED（文件流编辑器）<rt>Stream Editor</rt></ruby> 全局修改：首先转到博客源文件（Markdown 文件）目录，然后输入修改代码。</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> cd Docment/NotePages/source/_posts <span class="co"># 进入源文件目录</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ls <span class="kw">|</span> <span class="fu">xargs</span> <span class="at">-i</span> sed <span class="at">-i</span> <span class="st">&#39;s/cdn.jsdelivr.net/fastly.jsdelivr.net/g&#39;</span> {} <span class="co"># 修改文件内地址</span></span></code></pre></div>
+<figure>
+<img src="http://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/2022/05/23/202205231740399.png" title="SED 批量修改地址" alt="SED 批量修改地址" />
+<figcaption aria-hidden="true">SED 批量修改地址</figcaption>
+</figure>
+<p>如果是其他系统的用户，可以使用文件编辑器打开文件，然后使用全局修改。</p>
+<p>不过这只是权宜之计，我希望还是使用 <code>cdn.jsdelivr.net</code> 只是在它使用不了的时候再改成其他加速。既然如此，我们就需要借助其他工具了。</p>
+<p><a href="https://hexo.fluid-dev.com/" title="Hexo Fluid 主题">Hexo Fluid 主题</a> 有 <a href="https://hexo.fluid-dev.com/posts/hexo-injector/" title="Fluid 主题注入功能">注入功能</a>，也就是下面用到的。如果想要真正了解该主题的注入功能，最好到 <a href="https://hexo.fluid-dev.com/posts/hexo-injector/" title="Fluid 主题注入功能">官网</a> 查看。</p>
+<p>然后上 GitHub 用户 <a href="https://github.com/PipecraftNet/jsdelivr-auto-fallback" title="PipecraftNet">PipecraftNet</a> 的仓库下载 <code>index.min.js</code> 或者 <code>index.js</code> 文件，或者直接复制里边的内容。这位大佬写了一个自动检测加速有没有用的脚本，会给自己的博客自动替换更好的 CDN 加速。</p>
+<p>转到博客源文件根目录（也就是 source 目录），新建一个 js 文件夹，把下载的 <code>index.js</code> 文件放到里边，最好重命名。如果是直接复制内容，那就在 js 文件夹中新建一个扩展名为 <code>js</code> 的文件，把复制的内容粘贴到里边。</p>
+<p>下面演示使用 axel 下载，并且重命名文件为 <code>change_cdn.js</code>。</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> cd Documents/NotePages/source <span class="co"># 转到源文件根目录</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> tree <span class="at">-L</span> 1 <span class="co"># 查看是否有 js 文件夹，没有就新建</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="bu">.</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> about</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> _drafts</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="ex">└──</span> _posts</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="ex">3</span> directories, 0 files</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> mkdir js <span class="co"># 新建 js 文件夹</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> tree <span class="at">-L</span> 1</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="bu">.</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> about</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> _drafts</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> js</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a><span class="ex">└──</span> _posts</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a><span class="ex">4</span> directories, 0 files</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> cd js</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> axel https://github.91chi.fun/https://raw.githubusercontent.com/PipecraftNet/jsdelivr-auto-fallback/main/index.js <span class="at">-o</span> change_cdn.js</span></code></pre></div>
+<p>下载完之后，转到 Hexo 博客根目录，在根目录下创建一个 <code>scripts</code> 文件夹，在里边创建一个名为 <code>insert.js</code> 的文件（文件名随便取）。将后面的代码复制到 <code>insert.js</code> 文件内。<code>src</code> 后面写的是刚刚下载的文件的文件名，我的是 <code>change_cdn.js</code>。</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> cd ~/Documents/NotesPage</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> mkdir scripts</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> vim scripts/insert.js</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="ex">hexo.extend.injector.register</span><span class="er">(</span><span class="st">&#39;head_begin&#39;</span><span class="ex">,</span> <span class="st">&#39;&lt;script defer src=&quot;/js/change_cdn.js&quot;&gt;&lt;/script&gt;&#39;</span>, <span class="st">&#39;default&#39;</span><span class="kw">);</span></span></code></pre></div>
+<p>保存退出，完成脚本的注入了。</p>
+<p>输入 <code>hexo clean &amp;&amp; hexo g -d</code> 进行博客部署，脚本会自己判断哪一个 CDN 更好用，然后自动修改。当然，这个只对博客的展示产生影响，不会直接修改你的博客内容。</p>
+<h1 id="后语">后语</h1>
+<p>好像 <code>cdn.jsdelivr.net</code> 加速又可以访问了，其实已经卡了好几天了。</p>
+</div>
+
+  <nav class="float-nav" aria-label="快捷导航">
+  <button type="button" class="fn-btn" id="fn-list" title="返回列表" aria-label="返回列表">
+    
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+       <line x1="8" y1="6" x2="21" y2="6"/>
+       <line x1="8" y1="12" x2="21" y2="12"/>
+       <line x1="8" y1="18" x2="21" y2="18"/>
+       <circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>
+    </svg>
+  </button>
+  <button type="button" class="fn-btn" id="fn-top" title="回到顶部" aria-label="回到顶部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 15 12 9 18 15"/>
+        </svg>
+      </button>
+      <button type="button" class="fn-btn" id="fn-bottom" title="回到底部" aria-label="回到底部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+    </nav>
+
+  <nav class="post-nav">
+    
+      <a class="prev" href="/posts/%e4%b8%ba%e4%bb%80%e4%b9%88%e8%a6%81%e6%8d%89%e5%bc%84ta/"><span class="label">← 上一篇</span><span class="title">为什么要捉弄ta...</span></a>
+    
+    
+      <a class="next" href="/posts/Shell%e8%84%9a%e6%9c%ac%e4%b8%8b%e8%bd%bdB%e7%ab%99%e8%a7%86%e9%a2%91/"><span class="label">下一篇 →</span><span class="title">Shell 脚本下载 B 站视频</span></a>
+    
+  </nav>
+</article>
+
+<aside id="toc-panel" class="toc-panel" aria-hidden="true">
+  <button id="toc-toggle" class="toc-toggle" title="目录">目录</button>
+  <nav class="toc-body"></nav>
+</aside>
+
+
+</main>
+<footer class="site-footer">
+  <span>© chunshuyumao</span>
+  <a href="/rss.xml">RSS</a>
+</footer>
+<script src="/js/theme.js"></script>
+<script src="/js/code-copy.js"></script>
+<script src="/js/toc.js"></script>
+<script src="/js/float-nav.js"></script>
+
+</body>
+</html>

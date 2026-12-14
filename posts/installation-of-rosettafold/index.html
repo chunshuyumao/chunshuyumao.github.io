@@ -1,0 +1,526 @@
+
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>安装 RoseTTAFold · 椿树与猫</title>
+
+<link rel="canonical" href="https://chunshuyumao.github.io/posts/installation-of-rosettafold/">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/highlight.css">
+<link rel="alternate" type="application/rss+xml" href="/rss.xml">
+<script>
+(function(){var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark';})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">椿树与猫</a>
+  <nav>
+    <a href="/archives/">归档</a>
+    <a href="/tags/">标签</a>
+    <a href="/search/">搜索</a>
+    <button id="theme-toggle" title="切换主题">◐</button>
+  </nav>
+</header>
+<main>
+
+  
+<article class="post">
+  <h1>安装 RoseTTAFold</h1>
+  <div class="meta">
+    <time datetime="2023-04-30">2023年4月30日</time>
+    · <a class="tag" href="/tags/Linux/">Linux</a> <a class="tag" href="/tags/RoseTTAFold/">RoseTTAFold</a> 
+  </div>
+
+  <details class="toc-mobile">
+    <summary>目录</summary>
+    <nav class="toc-body"></nav>
+  </details>
+
+  <div class="prose"><h1 id="前言">前言</h1>
+<p>RoseTTAFold 是华盛顿大学（University of Washington） Divid Baker 团队开发的一个蛋白质结构预测工具<span class="citation" data-cites="AccuratePredictionProtein2021"><sup>[<a href="#ref-AccuratePredictionProtein2021" role="doc-biblioref">1</a>]</sup></span>，2021 年在《科学》（<em>Science</em>）杂志发表。RoseTTAFold 基于三轨神经网络（3-Track neural network），预测可兼顾蛋白质序列模式、蛋白质内氨基酸相互作用和蛋白质可能的三维结构。</p>
+<p>RoseTTAFold 开源，可到 GitHub 下载代码源码在本地搭建，也可在网上使用。Baker 团队搭建了一个在线版本，可以到 <a href="https://robetta.bakerlab.org/" title="RoseTTAFold server">RoseTTAFold server</a> 体验。</p>
+<p>打开浏览器输入提供的网址，然后在左上角选择 Structure Prediction 下拉菜单。下拉菜单有三个选项：</p>
+<ul>
+<li>提交（Submit）。提交要预测蛋白的序列，需要注册，我讨厌注册。</li>
+<li>Queue（队列）。查看提交预测的队列，提交线上预测的人很多得排队。</li>
+<li>示例结果（Example Result）。展示预测蛋白的五个结果 3D 模型。</li>
+</ul>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430122158.png" alt="RoseTTAFold server 使用" />
+<figcaption aria-hidden="true">RoseTTAFold server 使用</figcaption>
+</figure>
+<p>线上版本是免费的，全世界很多人都在排队使用，有条件可以选择本地搭建。</p>
+<h1 id="rosettafold-本地搭建">RoseTTAFold 本地搭建</h1>
+<h2 id="准备">准备</h2>
+<p>RoseTTAFold 源码是开源的，可以直接到 GitHub 下载。不过在开始之前我还是要说说本地搭建的要求：</p>
+<ol type="1">
+<li>一台 Linux 电脑。开虚拟机可能不行，因为这种运算，虚拟机太慢了，最好还是实体 Linux 机，或可以使用 Windows 系统的 <a href="https://learn.microsoft.com/zh-cn/windows/wsl/install" title="WSL">WSL</a>（Windows Subsystem of Linux，Windows 的 Linux 子系统）。</li>
+<li>8G 内存。这是可以分配给 RoseTTAFold 的内存，不是电脑内存，建议电脑内存 8G 以上。我只试过源码自带示例在 8G 、64G 和 128G 内存跑 PyRosetta。当然，跑的都是 8 核，结果区别好像不大。8G 和 128G 都是 40 分钟左右，64G 没有单独做过，但是所有的测试都是 64G 做的，所以大差不差也是这个时间。反正一个小时应该是基本要求。生物嘛，一个小时很短的。</li>
+<li>2.6T 磁盘空间。RoseTTAFold 源码很小，但需要下载的模板和数据库压缩包有 402G，解压后有 2263.2G，即 2.3T。系统安装、解压后删除压缩包、安装 <a href="https://docs.conda.io/projects/conda/en/stable/index.html" title="Conda">conda</a>，还保存一些数据，300G 只能算还过得去。所以整个电脑得有 2.6T 磁盘空间。</li>
+<li>电脑安装 conda/mamba。电脑安装的可以是 <a href="https://docs.conda.io/en/latest/miniconda.html" title="Miniconda">minconda</a>、<a href="https://anaconda.org" title="Anaconda">anaconda</a>。安装完之后可以安装 <a href="https://mamba.readthedocs.io/en/latest/user_guide/mamba.html" title="Mamba">mamba</a> 作为 conda 的替代命令。</li>
+</ol>
+<p>综上，如果要安装到自己电脑，需要花几个钱扩充一下硬盘空间。</p>
+<p>我的建议是，有需要可以搭建，但自己电脑不行就不必勉强。可以询问自己的导师或者老师，看看学院有没有服务器。学校的服务器一般都很富裕。生信学生，一般学院都有服务器，毕竟生信做数据分析少不了。可能有的学校没有生信专业，所以还真没有服务器。</p>
+<p>又或者，实验室有这个需求，可以问问老师，毕竟花个几百块钱买个硬盘不比动不动就几千上万的实验仪器便宜？RoseTTAFold 比较高的要求无非就是 Nvidia（英伟达）GPU（Graphical processing unit）和硬盘。前者可以不用，直接 CPU （Central processing unit）跑，后者现在还不算贵。至于内存，我觉得问题应该不大，实在不够可以花百十大洋买个内存条。</p>
+<p>Linux 系统安装我就不演示了，这种教程我大清满大街都是，随便搜搜，或者可以翻我之前的博客。如果是学院、学校服务器就省了系统安装这一步。</p>
+<h2 id="下载源码">下载源码</h2>
+<p>到 <a href="https://github.com/RosettaCommons/RoseTTAFold" title="RoseTTAFold GitHub">RoseTTAFold GitHub</a> 主页查看如何下载。</p>
+<p>如果使用 <a href="https://git-scm.com" title="Git">Git</a> 下载源码，请确保自己的电脑安装了 Git。默认安装了 conda/mamba。</p>
+<blockquote>
+<p>安装 conda/mamba 可以参考之前的博客 <a href="https://chunshuyumao.github.io/2022/03/18/%E6%9C%8D%E5%8A%A1%E5%99%A8%E5%AE%89%E8%A3%85RStudio-Server/">服务器安装 RStudio Server</a></p>
+<p>友情提示：conda 一定要换源，不然时间耗死你。最好安装 mamba 替代 conda</p>
+</blockquote>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430095355.png" alt="RoseTTAFold GitHub 主页的安装教程" />
+<figcaption aria-hidden="true">RoseTTAFold GitHub 主页的安装教程</figcaption>
+</figure>
+<p>按照 GitHub 上的提示进行安装。当然，如果一帆风顺就不会有今天这篇文章了。</p>
+<h3 id="克隆clone源码">克隆（Clone）源码</h3>
+<p>使用 Git 克隆</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pwd</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">/home/chunshuyumao/Downloads</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> git clone https://github.com/RosettaCommons/RoseTTAFold.git</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">...</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> cd RoseTTAFold</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pwd</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="ex">/home/chunshuyumao/Downloads/RoseTTAFold</span></span></code></pre></div>
+<h3 id="创建环境">创建环境</h3>
+<p>创建环境有两个选择：</p>
+<ul>
+<li>RoseTTAFold-linux.yml。Nvidia 卡支持的 Cuda 在 10 以上，一般是 11。</li>
+<li>RoseTTAFold-linux-cuda10.yml。Nvidia 卡支持的 Cuda 在 10 及以下。</li>
+</ul>
+<p>如果太复杂，直接选择第一个。其实这个主要是看你的电脑有没有 Nvidia 卡，Linux 命令行输入 <code>lspci | grep -i vga</code>。</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> lspci <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-i</span> vga</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">02:00.0</span> VGA compatible controller: Matrox Electronics Systems Ltd. MGA G200e <span class="pp">[</span><span class="ss">Pilot</span><span class="pp">]</span> ServerEngines <span class="er">(</span><span class="ex">SEP1</span><span class="kw">)</span> <span class="kw">(</span><span class="fu">rev</span> 42<span class="kw">)</span></span></code></pre></div>
+<p>上面的输出显示根本没有 Nvidia 卡。直接使用第一个创建环境算了。</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pwd</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">/home/chunshuyumao/Downloads/RoseTTAFold</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> conda env create <span class="at">-f</span> RoseTTAFold-linux.yml</span></code></pre></div>
+<p>创建完环境后，自己的 conda/mamba 下会有一个叫做 RoseTTAFold 的环境，可以使用 <code>conda env list</code> 查看。</p>
+<p>安装完之后还有一个可选的 folding-linux.yml 环境，使用 <a href="https://pyrosetta.org/" title="PyRosetta">PyRosetta</a> 预测蛋白结构需要。RoseTTAFold 提供两种方式预测蛋白结构，一种是基于“点到点”（end-to-end,e2e）的方式，另一种是基于 PyRosetta。前者的预测效果可能不比后者。</p>
+<p>使用 PyRosetta，我后面会介绍，就需要创建 folding 环境，只使用“点到点”的方式就不需要。</p>
+<p>创建两个环境有点久，分别有 2G 左右。创建完毕查看当前环境：</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> conda env list</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co"># conda environments:</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co">#</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="ex">base</span>                     /home/chunshuyumao/.local/miniconda3</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="ex">RoseTTAFold</span>              /home/chunshuyumao/.local/miniconda3/envs/RoseTTAFold</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="ex">folding</span>                  /home/chunshuyumao/.local/miniconda3/envs/folding</span></code></pre></div>
+<h3 id="下载第三方软件">下载第三方软件</h3>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pwd</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">/home/chunshuyumao/Downloads/RoseTTAFold</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ./install_dependencies.sh</span></code></pre></div>
+<p>这个几个第三方包不大，下载很快。</p>
+<h3 id="下载数据包">下载数据包</h3>
+<p>创建 RoseTTAFold 环境的时候，可以再开一个控制台下载需要的数据包。按照 GitHub 上 README.md 下载和解压即可。</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pwd</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">/home/chunshuyumao/Downloads/RoseTTAFold</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> <span class="co"># 解压有 1.2 G</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> wget <span class="at">-c</span> https://files.ipd.uw.edu/pub/RoseTTAFold/weights.tar.gz</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> tar <span class="at">-zx</span> <span class="at">-f</span> weights.tar.gz</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> <span class="co"># uniref30 [46G]，解压有 182G</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> wget <span class="at">-c</span> http://wwwuser.gwdg.de/~compbiol/uniclust/2020_06/UniRef30_2020_06_hhsuite.tar.gz</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> mkdir <span class="at">-pv</span> UniRef30_2020_06</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="ex">mkdir:</span> created directory <span class="st">&#39;/home/chunshuyumao/Downloads/RoseTTAFold/UniRef30_2020_06&#39;</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> tar <span class="at">-zx</span> <span class="at">-f</span> UniRef30_2020_06_hhsuite.tar.gz <span class="at">-C</span> ./UniRef30_2020_06</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> <span class="co"># BFD [272G]，解压有 1.8T</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> wget <span class="at">-c</span> https://bfd.mmseqs.com/bfd_metaclust_clu_complete_id30_c90_final_seq.sorted_opt.tar.gz</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> mkdir <span class="at">-pv</span> bfd</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a><span class="ex">mkdir:</span> created directory <span class="st">&#39;/home/chunshuyumao/Downloads/RoseTTAFold/bfd&#39;</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> tar <span class="at">-zx</span> <span class="at">-f</span> bfd_metaclust_clu_complete_id30_c90_final_seq.sorted_opt.tar.gz <span class="at">-C</span> ./bfd</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a><span class="co"># structure templates (including *_a3m.ffdata, *_a3m.ffindex) [over 100G]，解压有 280G</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> wget <span class="at">-c</span> https://files.ipd.uw.edu/pub/RoseTTAFold/pdb100_2021Mar03.tar.gz</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> tar <span class="at">-zx</span> <span class="at">-f</span> pdb100_2021Mar03.tar.gz</span></code></pre></div>
+<p>这几个文件下载的速度只能看命运了，可能晚上下载的速度快一点。上面的 <code>wget</code> 命令和 README.md 不大一样，多了一个 <code>-c</code> 命令。这是 <code>--continue</code> 的缩写，最好加上，相信我，不然你会等到死。</p>
+<h3 id="下载-pyrosetta可选">下载 PyRosetta（可选）</h3>
+<p>如果不想使用 PyRosetta，可以不进行这一步。当然，这也就意味着源码中的 <code>run_pyrosetta_ver.sh</code> 你无法使用。</p>
+<h4 id="注册获取账户和密码">注册获取账户和密码</h4>
+<p>要使用 PyRosetta 需要注册一个账号。到<a href="https://els2.comotion.uw.edu/product/pyrosetta" title="PyRosetta in UW">华盛顿大学</a>下载。根据我给的网址进入，可以看到如下界面。点击右下角的 ORDER NOW 即可。ORDER 后进入确认界面，再次点击 CHECKOUT NOW，进入登陆界面。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430103414.png" alt="到华盛顿大学软件下载界面下载 PyRosetta" />
+<figcaption aria-hidden="true">到华盛顿大学软件下载界面下载 PyRosetta</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430103528.png" alt="确认购买，购买不需要钱，因为可以免费使用。点击 CHECKOUT NOW" />
+<figcaption aria-hidden="true">确认购买，购买不需要钱，因为可以免费使用。点击 CHECKOUT NOW</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430103719.png" alt="登陆界面" />
+<figcaption aria-hidden="true">登陆界面</figcaption>
+</figure>
+<p>如果没有账号，可以现场创建一个账号，选择 Register。后面的步骤就比较简单了，填写一下个人信息，至于地址机构什么的，随便填吧。后面根据邮件确认信息，然后会收到一封邮件。邮件里有自己可以使用的用户和密码，记住即可。</p>
+<h4 id="安装-pyrosetta">安装 PyRosetta</h4>
+<p>打开 conda 配置文件 <code>~/.condarc</code>。这一步可以参考 PyRosetta <a href="https://www.pyrosetta.org/downloads" title="PyRosetta Installation">安装教程</a>。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430110137.png" alt="官网安装教程" />
+<figcaption aria-hidden="true">官网安装教程</figcaption>
+</figure>
+<p>下面是我的 conda 配置，这是换源过后的。<code>remote_read_timeout_secs: 600.0</code> 设置 conda 下载超时时间 600 秒。因为是国外的软件下载速度肯定不好，所以超时时间可以设置久一点。</p>
+<p>把自己注册后收到的密码和用户名填入下面的 PASSWD 和 USERNAME。</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> cat ~/.condarc</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">show_channel_urls:</span> true</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="ex">default_channels:</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">#- https://USERNAME:PASSWD@conda.rosettacommons.org</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="ex">-</span> https://USERNAME:PASSWD@conda.graylab.jhu.edu</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="ex">-</span> https://mirrors.aliyun.com/anaconda/pkgs/main</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="ex">-</span> https://mirrors.aliyun.com/anaconda/pkgs/r</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="ex">-</span> https://mirrors.aliyun.com/anaconda/pkgs/free</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="ex">-</span> https://mirrors.aliyun.com/anaconda/pkgs/msys2</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  <span class="ex">custom_channels:</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    <span class="ex">conda-forge:</span> https://mirrors.aliyun.com/anaconda/cloud</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="ex">msys2:</span> https://mirrors.aliyun.com/anaconda/cloud</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    <span class="ex">bioconda:</span> https://mirrors.aliyun.com/anaconda/cloud</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    <span class="ex">menpo:</span> https://mirrors.aliyun.com/anaconda/cloud</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>    <span class="ex">pytorch:</span> https://mirrors.aliyun.com/anaconda/cloud</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>    <span class="ex">simpleitk:</span> https://mirrors.aliyun.com/anaconda/cloud</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="ex">auto_activate_base:</span> false</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="ex">remote_read_timeout_secs:</span> 600.0 </span></code></pre></div>
+<p>设置好之后在命令行中输入：</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> conda activate folding</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> conda install pyrosetta <span class="at">-y</span></span></code></pre></div>
+<p>下载过程难免有多次失败，因为网络不行。如果想做到无人值守安装，可以指将上面的安装命令改成：</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> conda activate folding</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> while ! conda insstall pyrosetta <span class="at">-y</span><span class="kw">;</span> <span class="cf">do</span> <span class="bu">echo</span> <span class="st">&#39;Try again...&#39;</span><span class="kw">;</span> <span class="cf">done</span></span></code></pre></div>
+<p>这样如果下载失败，电脑会自动帮你恢复安装，直到安装成功或者你放弃。注意，如果是自己的电脑，那千万不要让电脑休眠（Suspend）。如果是服务器，可以使用 <a href="https://github.com/tmux/tmux/wiki" title="tmux wiki">Tmux</a> 连接服务器，然后后台运行。这是一个大话题，此处不进行解释。</p>
+<p>如果安装成功，那就万事大吉了。</p>
+<h2 id="运行示例">运行示例</h2>
+<p>安装完成就可以运行示例了，可以参考 RoseTTAFold 文件下的 README.md 文件。</p>
+<p>首先进入 <code>example</code> 文件夹，然后运行 <code>run_pyrosetta_ver.sh</code> 或者 <code>run_e2e_ver.sh</code>。注意，没有安装 PyRosetta 软件就只能运行 <code>run_e2e_ver.sh</code> 脚本。</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pwd</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">/home/chunshuyumao/Downloads/RoseTTAFold</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> cd example</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> mkdir <span class="at">-pv</span> mytest</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ../run_pyrosetta_ver.sh input.fa mytest</span></code></pre></div>
+<p>所有的输出文件都会放到 mytest 文件夹内，也可以把 input.fa 换成自己的蛋白质序列。</p>
+<h3 id="输出结果">输出结果</h3>
+<h4 id="end-to-end">end-to-end</h4>
+<p>结果会产生一个 PDB（Protein Data Bank）文件，文件放到输出目录的 model 文件夹内。例如我上面运行的输出目录是 <code>mytest</code>，所以 PDB 文件在 <code>mytest/model</code> 内。</p>
+<h4 id="pyrosetta">PyRosetta</h4>
+<p>运行会产生 5 个模型文件，放到输出目录的 <code>model</code> 文件夹内，命名规则是 <code>model_[1-5].crderr.pdb</code>，头部包含一些误差信息，可以不用在意直接当作 PDB 文件使用。</p>
+<h3 id="输出结果可视化">输出结果可视化</h3>
+<p>输出结果是文件，怎么可视化查看？可以去 <a href="https://rcsb.org" title="RCSB">RCSB</a> 查看。</p>
+<p>浏览器打开 RCSB，选择“可视化”（Visualize）中的 Mol*（MolStar）进行可视化。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430112202.png" alt="RCSB 网站选择“可视化”（Visualize）中的 Mol* 进行可视化" />
+<figcaption aria-hidden="true">RCSB 网站选择“可视化”（Visualize）中的 Mol* 进行可视化</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430112338.png" alt="点击右上角的“选择文件”（Select files…），添加自己的 PDB 文件，添加完毕选择“应用”（Apply）即可" />
+<figcaption aria-hidden="true">点击右上角的“选择文件”（Select files…），添加自己的 PDB 文件，添加完毕选择“应用”（Apply）即可</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430113548.png" alt="可视化结果" />
+<figcaption aria-hidden="true">可视化结果</figcaption>
+</figure>
+<p>至此，安装完成。马克思保佑！</p>
+<h2 id="一些问题">一些问题</h2>
+<h3 id="mul__-属性不存在">__mul__ 属性不存在</h3>
+<blockquote>
+<p>While processing /home/chunshuyumao/Downloads/RoseTTAFold/example/mytest/pdb-3track/model0_1_0.05.features.npz: ‘pyrosetta.rosetta.utility.graph.EdgeListConstItera’ object has no attribute ‘__mul__’</p>
+</blockquote>
+<p>按照官网的步骤搭建本地 PyRosetta，运行完后 model 文件夹内什么也没有。找到输出目录下的 log 文件夹，里边是程序输出的日志文件。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430114206.png" alt="查看日志，每一步都有输出" />
+<figcaption aria-hidden="true">查看日志，每一步都有输出</figcaption>
+</figure>
+<p>以 <code>stderr</code> 结尾的是错误日志，<code>stdout</code> 结尾的是输出日志。一般来说先看错误日志，然后再看输出日志。</p>
+<p>查看 <code>run_pyrosetta_ver.sh</code> 文件可以看到脚本的运行顺序是：</p>
+<ol type="1">
+<li>生成 MSA 文件，日志记录在 make_msa.std[err,out]；</li>
+<li>运行次级结构，日志记录在 make_ss.std[err,out]；</li>
+<li>查找模板文件，日志记录在 hhsearch.std[err,out]；</li>
+<li>预测距离和方向，日志记录在 network.std[err,out]；</li>
+<li>生成模型，日志记录在 folding.std[err,out]；</li>
+<li>择取最终模型。分成两步：
+<ol type="1">
+<li>如果没有生成 NPZ 文件则先生成，日志记录在 DAN_msa.std[err,out]；</li>
+<li>择取最终模型，日志记录在 pick.std[err,out]。</li>
+</ol></li>
+</ol>
+<p>看看问题出在哪里：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430144124.png" alt="生成 NPZ 文件的步骤似乎有问题，DAN_msa.stderr" />
+<figcaption aria-hidden="true">生成 NPZ 文件的步骤似乎有问题，DAN_msa.stderr</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430144319.png" alt="DAN_msa.stdout 好像也有问题" />
+<figcaption aria-hidden="true">DAN_msa.stdout 好像也有问题</figcaption>
+</figure>
+<p>不要看 DAN_msa.stderr 就觉得它的问题严重性更强，其实不是，得通过报错信息来判断。其实 DAN_msa.stderr 只是发出了警告，不是错误。在程序员眼中，警告（Warning）并不是错误，大写也没用。</p>
+<blockquote>
+<p>有个笑话：公路尽头是悬崖，警察在路口贴了一个警告牌，结果还是有人开车掉下去死了。警察一看，好家伙，原来是个程序员，他以为“警告”（WARNING）不是什么大问题，毕竟又不是“错误”（ERROR）。</p>
+</blockquote>
+<p>这个警告不是程序出错的原因，再看 DAN_msa.stdout 文件。</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>While processing <span class="op">/</span>home<span class="op">/</span>chunshuyumao<span class="op">/</span>Downloads<span class="op">/</span>RoseTTAFold<span class="op">/</span>example<span class="op">/</span>mytest<span class="op">/</span>pdb<span class="op">-</span><span class="dv">3</span><span class="er">track</span><span class="op">/</span>model0_1_0<span class="fl">.05</span>.features.npz: <span class="st">&#39;pyrosetta.rosetta.utility.graph.EdgeListConstItera&#39;</span> <span class="bu">object</span> has no attribute <span class="st">&#39;__mul__&#39;</span></span></code></pre></div>
+<p>文件一直出现这个提示。其实这很让人费解，这是一个错误很明显，但是我不知道是哪里出现的问题。一个错误提示什么也没有，没有说哪个文件出了问题，没有说哪一行出了错误，也没说在干什么，只是说：俺在处理某某文件的时候发现某某对象没有某某特性。</p>
+<p>呃，不得不说，这种情况就好像什么也没说。之前用 gThumb，GNOME 桌面一个看图软件，开了一个不存在的插件，gThumb 报错了，错误信息是：Oops! There is something wrong!</p>
+<p>这！我都不知道该说点啥好：我当然知道有问题呀，你好歹提示我哪里有问题嘛，你这么一说，好像我不知道一样！</p>
+<p>看来这两个报错信息有的一拼。</p>
+<p>碰到问题不要去百毒搜索，我们先去官网看看是不是有人遇到了同样的情况。源码发布在 GitHub，先去 GitHub 查看。打开 RoseTTAFold 的 GitHub 主页，点击 Issues 查看问题。被解决的问题一般在 Closed，未解决的在 Open。</p>
+<p>可以看到在 Open 的 Issues 里边，比较靠前的第三个问题就和我们遇到的一样。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430145621.png" alt="GitHub Issues 第三个问题和我们碰到的一样！" />
+<figcaption aria-hidden="true">GitHub Issues 第三个问题和我们碰到的一样！</figcaption>
+</figure>
+<p>点进去查看具体信息。这个问题目前没有人回答，使用的版本和我的差不多，出错的情况差不多，也是 Python3.7 ，我当时就觉得可能是 Python 的问题。于是重新创建一个 Python3.6 环境运行，结果还是不行。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430145733.png" alt="查看具体信息。发现这个问题并没有人回答，问题是 23 年 3 月 18 号的，时间点和我们蛮近" />
+<figcaption aria-hidden="true">查看具体信息。发现这个问题并没有人回答，问题是 23 年 3 月 18 号的，时间点和我们蛮近</figcaption>
+</figure>
+<p>自己动手，丰衣足食，直接看代码。我们运行的是 run_pyrosetta_ver.sh 文件，故此查看。找到输出 DAN_msa.std[err,out] 文件的那一行，调用的是 ErrorPredictorMSA.py，然后出错。那就简单，直接找到这个文件，在 RoseTTAFold/DAN_msa 文件夹下。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430150624.png" alt="查看 run_pyrosetta_ver.sh 文件，可以看到错误发生是在调用 ErrorPredictorMSA.py 文件之后，说明问题多半在这个文件" />
+<figcaption aria-hidden="true">查看 run_pyrosetta_ver.sh 文件，可以看到错误发生是在调用 ErrorPredictorMSA.py 文件之后，说明问题多半在这个文件</figcaption>
+</figure>
+<h4 id="查看-errorpredictormsa.py-文件">查看 ErrorPredictorMSA.py 文件</h4>
+<p>查看文件的时候可以跟着 Python 的调用走，例如找到 <code>main()</code> 函数，然后跟着一步一步走。我看了一会之后发现真正调用的地方在第 159 行，调用了 pyErrorPred.process 函数。</p>
+<p>至于是怎么看的，其实只要看看它的参数即可。在函数调用的上面几行出现了关键字 <code>features.npz</code>，这样这类文件自然只会在下面出现。不用担心，反正是找到了。</p>
+<p>找到之后跟着这个函数进去，用 VIM 可以直接使用 <code>gd</code>（Goto Definition）进行查看。如果使用其他编辑器，可以找找编辑器的快捷键或者跳转按钮。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430151405.png" alt="ErrorPredictorMSA.py 文件真正解决问题的地方在这里，调用了这个函数" />
+<figcaption aria-hidden="true">ErrorPredictorMSA.py 文件真正解决问题的地方在这里，调用了这个函数</figcaption>
+</figure>
+<p>跳转之后我来到了 process 函数的定义：DAN_msa/pyErrorPred/featurize.py 文件的第 607 行。继续查看。接下来的查看是没有任何技巧的，因为报错给的信息基本等于没有。</p>
+<p>我是暴力查找的：在 process 函数内选一个点，例如第 615 行，插入一行输出：</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&#39;-----------------------GOT YA----------------------------&#39;</span>)</span></code></pre></div>
+<p>插入之后再运行 <code>run_pyrosetta_ver.sh</code> 脚本。错误信息出现在这个输出之后，说明报错位置在第 615 行之后；出现在这个输出之前就说明问题在这行之前。这样慢慢推进，输出结果在 DAN_msa.stdout 查看。</p>
+<p>也可以使用夹逼法：选两个点，如果错误信息在两者之间就慢慢压缩。如果出现在前者前边，那就调整位置继续夹逼。同理后边一样。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430152002.png" alt="process 函数的定义位置，DAN_msa/pyErrorPred/featurize.py 第 607 行" />
+<figcaption aria-hidden="true">process 函数的定义位置，DAN_msa/pyErrorPred/featurize.py 第 607 行</figcaption>
+</figure>
+<p>好巧不巧，我还真找到了，而且花的时间很短，可能是运气好吧！</p>
+<p>第 619 行的函数 extract_EnergyDistM 调用，跳转进去，来到本文件的第 53 行定义。看起来都没什么问题：这指的是代码的逻辑。直到看到第 80 行，这里出现了一个似曾相识的字眼 —— <code>__mul__</code>，问题多半就是这里了。</p>
+<p>结合刚刚的信息来看，代码中的 iru 是没有这个 <code>__mul__</code> 属性的。我们需要确定一下它到底有没有这个属性。</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co">&#39;pyrosetta.rosetta.utility.graph.EdgeListConstItera&#39;</span> <span class="bu">object</span> has no attribute <span class="st">&#39;__mul__&#39;</span></span></code></pre></div>
+<h4 id="确定-iru-的属性">确定 iru 的属性</h4>
+<h4 id="打印属性">打印属性</h4>
+<p>Python 可以使用 dir 函数查看对象的属性和内部函数。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430153417.png" alt="使用 dir 查看 os 模块的属性和函数等" />
+<figcaption aria-hidden="true">使用 dir 查看 os 模块的属性和函数等</figcaption>
+</figure>
+<p>在代码中添加相应的输出部分：在 iru 下面插入几行，打印它的属性，插入代码是 <code>print(dir(iru))</code>。</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Get an edge iterator</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="dv">74</span>         iru <span class="op">=</span> graph.get_node(index1).const_edge_list_begin()</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="dv">75</span>         irue <span class="op">=</span> graph.get_node(index1).const_edge_list_end()</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="dv">76</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="dv">77</span>         <span class="bu">print</span>(<span class="bu">dir</span>(iru))</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="dv">78</span>         </span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="dv">79</span>         <span class="co"># Parse the energy graph.</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="dv">80</span>         <span class="cf">while</span> iru<span class="op">!=</span>irue:</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="dv">81</span>             <span class="co"># Dereference the pointer and get the other end.</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="dv">82</span>             edge <span class="op">=</span> iru.<span class="fu">__mul__</span>()</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a><span class="dv">83</span>          </span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430153636.png" alt="添加 print(dir(iru)) 打印 iru 的属性" />
+<figcaption aria-hidden="true">添加 print(dir(iru)) 打印 iru 的属性</figcaption>
+</figure>
+<p>在交互模式可以直接使用 dir(iru) 打印，但是脚本中需要用 print 打印。修改之后再次运行脚本。</p>
+<p>再次运行脚本的参数和刚开始的一样，因为这样更省时间，输出会保存到 DAN_msa.stdout 日志文件。</p>
+<h4 id="查看日志内的属性">查看日志内的属性</h4>
+<p>查看 DAN_msa.stdout 日志，里边重复打印了很多次属性，只需要看一个即可。可以确认的是，iru 的确没有 <code>__mul__</code> 属性。</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>PyRosetta<span class="op">-</span><span class="dv">4</span> <span class="dv">2023</span> [Rosetta PyRosetta4.conda.linux.cxx11thread.serialization.CentOS.python37.Release <span class="fl">2023.16</span><span class="op">+</span>release<span class="fl">.942</span><span class="er">c01d5066fd96860b7d268702b832fe906a739</span> <span class="dv">2023</span><span class="op">-</span><span class="dv">0</span><span class="er">4</span><span class="op">-</span><span class="dv">12</span><span class="er">T15</span>:<span class="dv">0</span><span class="er">5</span>:<span class="dv">51</span>] retrieved <span class="im">from</span>: http:<span class="op">//</span>www.pyrosetta.org</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>(C) Copyright Rosetta Commons Member Institutions. Created <span class="kw">in</span> JHU by Sergey Lyskov <span class="kw">and</span> PyRosetta Team.</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="op">/</span>home<span class="op">/</span>chunshuyumao<span class="op">/</span>Downloads<span class="op">/</span>RoseTTAFold<span class="op">/</span>DAN<span class="op">-</span>msa<span class="op">/</span>models<span class="op">/</span>smTr</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>[<span class="st">&#39;__class__&#39;</span>, <span class="st">&#39;__delattr__&#39;</span>, <span class="st">&#39;__dir__&#39;</span>, <span class="st">&#39;__doc__&#39;</span>, <span class="st">&#39;__eq__&#39;</span>, <span class="st">&#39;__format__&#39;</span>, <span class="st">&#39;__ge__&#39;</span>, <span class="st">&#39;__getattribute__&#39;</span>, <span class="st">&#39;__gt__&#39;</span>, <span class="st">&#39;__hash__&#39;</span>, <span class="st">&#39;__init__&#39;</span>, <span class="st">&#39;__init_subclass__&#39;</span>, <span class="st">&#39;__le__&#39;</span>, <span class="st">&#39;__lt__&#39;</span>, <span class="st">&#39;__module__&#39;</span>, <span class="st">&#39;__ne__&#39;</span>, <span class="st">&#39;__new__&#39;</span>, <span class="st">&#39;__reduce__&#39;</span>, <span class="st">&#39;__reduce_ex__&#39;</span>, <span class="st">&#39;__repr__&#39;</span>, <span class="st">&#39;__setattr__&#39;</span>, <span class="st">&#39;__sizeof__&#39;</span>, <span class="st">&#39;__str__&#39;</span>, <span class="st">&#39;__subclasshook__&#39;</span>, <span class="st">&#39;arrow&#39;</span>, <span class="st">&#39;assign&#39;</span>, <span class="st">&#39;dereference&#39;</span>, <span class="st">&#39;pre_decrement&#39;</span>, <span class="st">&#39;pre_increment&#39;</span>, <span class="st">&#39;valid&#39;</span>]</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>While processing <span class="op">/</span>home<span class="op">/</span>chunshuyumao<span class="op">/</span>Downloads<span class="op">/</span>RoseTTAFold<span class="op">/</span>example<span class="op">/</span>mytest<span class="op">/</span>pdb<span class="op">-</span><span class="dv">3</span><span class="er">track</span><span class="op">/</span>model0_1_0<span class="fl">.05</span>.features.npz: <span class="st">&#39;pyrosetta.rosetta.utility.graph.EdgeListConstItera&#39;</span> <span class="bu">object</span> has no attribute <span class="st">&#39;__mul__&#39;</span></span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430154333.png" alt="属性被打印到日志 DAN_msa.stdout 文件中，可以看到 iru 确实没有 __mul__ 这个属性" />
+<figcaption aria-hidden="true">属性被打印到日志 DAN_msa.stdout 文件中，可以看到 iru 确实没有 __mul__ 这个属性</figcaption>
+</figure>
+<p>再看看代码注释是怎么说的：</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Dereference the pointer and get the other end.</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>edge <span class="op">=</span> iru.<span class="fu">__mul__</span>()</span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430154706.png" alt="代码对调用 mul 的解释是 Dereference，也就是解引用" />
+<figcaption aria-hidden="true">代码对调用 <strong>mul</strong> 的解释是 Dereference，也就是解引用</figcaption>
+</figure>
+<p>“解引用”，哈哈，不知道大家是怎么想的。写这个代码的人多半使用过 C/C++ 语言，因为 C/C++ 语言的解引用操作是 <code>*variable</code>。<code>variable</code> 是变量，例如 <code>iru</code>，解引用就是在变量前面加一个 <code>*</code>，这个符号同时也是乘法符号（multiple），在 Python 中的乘法操作重载用 <code>__mul__</code> 定义，解引用直接用这个符号，有点好玩。</p>
+<p>它没有定义这个操作符我们无法使用。仔细看上面的属性发现，有一个属性是 <code>dereference</code>，恰好就是解引用的意思。搞不好就是？其实就是了。这应该是代码重构后没改过来的部分。于是我们把 <code>edge = iru.__mul__()</code> 改为 <code>edge = iru.dereference()</code>。</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co">######################################</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Fill the dist_matrix with energies #</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="co">######################################</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>aas <span class="op">=</span> []</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(length):</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    index1: <span class="bu">int</span> <span class="op">=</span> i <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>    aas.append(pose.residue(index1).name().split(<span class="st">&quot;:&quot;</span>)[<span class="dv">0</span>].split(<span class="st">&quot;_&quot;</span>)[<span class="dv">0</span>])</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Get an edge iterator</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>    iru <span class="op">=</span> graph.get_node(index1).const_edge_list_begin()</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>    irue <span class="op">=</span> graph.get_node(index1).const_edge_list_end()</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Parse the energy graph.</span></span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">while</span> iru<span class="op">!=</span>irue:</span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Dereference the pointer and get the other end.</span></span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>        <span class="co">#edge = iru.__mul__()</span></span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>        <span class="co"># ↓↓↓↓↓↓↓↓↓修改这里↓↓↓↓↓↓↓↓↓↓↓↓</span></span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>        edge <span class="op">=</span> iru.dereference()</span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a>        </span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430155525.png" alt="修改后的代码" />
+<figcaption aria-hidden="true">修改后的代码</figcaption>
+</figure>
+<p>修改完再次运行脚本：</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> pwd</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="ex">/home/chunshuyumao/Downloads/RoseTTAFold/example</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ../run_pyrosetta_ver.sh input.fa mytest</span></code></pre></div>
+<p>修改完之后发现 mytest/model 下仍空空如也，再次查找问题。</p>
+<h3 id="plus_plus-属性不存在">plus_plus 属性不存在</h3>
+<p>还是 DAN_msa.stdout 文件有问题，错误如下：</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>While processing <span class="op">/</span>home<span class="op">/</span>chunshuyumao<span class="op">/</span>Downloads<span class="op">/</span>RoseTTAFold<span class="op">/</span>example<span class="op">/</span>mytest<span class="op">/</span>pdb<span class="op">-</span><span class="dv">3</span><span class="er">track</span><span class="op">/</span>model0_0_0<span class="fl">.15</span>.features.npz: <span class="st">&#39;pyrosetta.rosetta.utility.graph.EdgeListConstItera&#39;</span> <span class="bu">object</span> has no attribute <span class="st">&#39;plus_plus&#39;</span></span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430161457.png" alt="新的问题，似乎是没有 plus_plus 属性" />
+<figcaption aria-hidden="true">新的问题，似乎是没有 plus_plus 属性</figcaption>
+</figure>
+<p>不用看，继续在我们刚刚的代码找。</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="dv">101</span>  <span class="co"># Move pointer</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="dv">102</span>  iru.plus_plus()</span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430161623.png" alt="刚刚修改代码的地方，第 102 行就调用了 plus_plus 函数" />
+<figcaption aria-hidden="true">刚刚修改代码的地方，第 102 行就调用了 plus_plus 函数</figcaption>
+</figure>
+<p>看注释写的是 Move pointer，函数又是 plus_plus：这是 C/C++ 语言移动迭代器/指针的方式，即 <code>++variable</code> 或者 <code>variable++</code>。<code>++</code> 不就是 Plus Plus 嘛！</p>
+<p>查看刚刚的输出，iru 内有一个属性是 <code>pre_increment</code>，<code>pre_increment</code> 是前进没错了，就是不知道 <code>pre</code> 是啥意思。为了确认这是我们找的函数，我们需要查看这个函数的说明。</p>
+<p>在 <code>iru.plus_plus</code> 上面一行添加 <code>print(iru.pre_increment.__doc__)</code>，查看函数的信息。这是 Python 查看函数说明的方式，函数说明一般集中在 <code>__doc__</code> 属性内。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430162142.png" alt="查看 pre_increment 函数的说明" />
+<figcaption aria-hidden="true">查看 pre_increment 函数的说明</figcaption>
+</figure>
+<p>重新运行脚本 <code>run_pyrosetta_ver.sh</code>，查看结果，结果在 mytest/log/DAN_msa.stdout 中。</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>pre_increment(<span class="va">self</span>: pyrosetta.rosetta.utility.graph.EdgeListConstIterator) <span class="op">-&gt;</span> pyrosetta.rosetta.utility.graph.EdgeListConstIterator</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>increment operator.  Point this iterator at the <span class="bu">next</span> element <span class="kw">in</span> the <span class="bu">list</span>.</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>C<span class="op">++</span>: utility::graph::EdgeListConstIterator::operator<span class="op">++</span>() <span class="op">--&gt;</span> const <span class="kw">class</span> utility::graph::EdgeListConstIterator <span class="op">&amp;</span></span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430162459.png" alt="pre_increment 函数的定义" />
+<figcaption aria-hidden="true">pre_increment 函数的定义</figcaption>
+</figure>
+<p>上面的输出很明显了，这就是我们要找的函数，用于移动指针/迭代器（Move pointer），而且是前加加（previous plus plus） <code>++variable</code>，可以说命名很规范了。</p>
+<h4 id="修改-plus_plus-代码">修改 plus_plus 代码</h4>
+<p>找到目的函数，把 <code>iru.plus_plus()</code> 改成 <code>iru.pre_increment()</code> 即可。</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Move pointer</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="co">#iru.plus_plus()</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>iru.pre_increment()</span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430162937.png" alt="把 iru.plus_plus() 改成 iur.pre_increment() 函数" />
+<figcaption aria-hidden="true">把 iru.plus_plus() 改成 iur.pre_increment() 函数</figcaption>
+</figure>
+<p>随后重新运行脚本。至此问题结束！</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430163510.png" alt="重新运行，model 文件夹出现了我们要的文件，问题解决！" />
+<figcaption aria-hidden="true">重新运行，model 文件夹出现了我们要的文件，问题解决！</figcaption>
+</figure>
+<h1 id="后语">后语</h1>
+<p>问题解决了，但是我没有在 GitHub 回复那位同样碰到问题的同志，谁有时间或者兴趣可以回复回复人家，毕竟人家有需要，而且等一个月了没人回应。我不回只是因为我不想登录自己的账号。</p>
+<p>此外再调侃修改代码中遇到的事。</p>
+<p>虽然写下 RoseTTAFold 很厉害，但是这个团队的人技术明显不大一样。</p>
+<p>首先是编写 PyRosetta C++ 源代码的人，他写了函数的使用说明（__doc__属性），这是一种很好的写代码习惯，一个函数应该有函数说明，让别人知道自己是干啥的。</p>
+<p>其次是写 Python 代码的人，在一些非正常操作，例如使用 <code>*</code> 作为解引用（调用 __mul__ 函数），应该写下注释给看代码的人知道这么做的目的。</p>
+<p>上面两种操作都很专业，可以看出来技术很硬。</p>
+<p>然后是编写 Shell 脚本的人，包括 run_pyrosetta_ver.sh 和 run_e2e_ver.sh 脚本，有一些操作做的很专业，但有些操作又很不应该。例如他知道先判断有没有生成相对应的文件，如果有就不需要重新运行程序，节约时间。但他同时又没有判断自己的程序有没有运行成功，直接让后面的脚本继续运行了。</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="ex">106</span> <span class="co">############################################################</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="ex">107</span> <span class="co"># 6. Pick final models</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="ex">108</span> <span class="co">############################################################</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="ex">109</span> count=<span class="va">$(</span><span class="fu">find</span> <span class="va">$WDIR</span>/pdb-3track <span class="at">-maxdepth</span> 1 <span class="at">-name</span> <span class="st">&#39;*.npz&#39;</span> <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-v</span> <span class="st">&#39;features&#39;</span> <span class="kw">|</span> <span class="fu">wc</span> <span class="at">-l</span><span class="va">)</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a><span class="ex">110</span> if [ <span class="st">&quot;</span><span class="va">$count</span><span class="st">&quot;</span> <span class="at">-lt</span> <span class="st">&quot;15&quot;</span> ]<span class="kw">;</span> <span class="cf">then</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="ex">111</span>    <span class="co"># run DeepAccNet-msa</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a><span class="ex">112</span>    echo <span class="st">&quot;Running DeepAccNet-msa&quot;</span></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a><span class="ex">113</span>    python <span class="va">$PIPEDIR</span>/DAN-msa/ErrorPredictorMSA.py <span class="at">--roll</span> <span class="at">-p</span> <span class="va">$CPU</span> <span class="va">$WDIR</span>/t000_.3track.npz <span class="va">$WDIR</span>/pdb-3track <span class="va">$WDIR</span>/pdb-3track <span class="dv">1</span><span class="op">&gt;</span> <span class="va">$WDIR</span>/log/DAN_msa.stdout <span class="dv">2</span><span class="op">&gt;</span> <span class="va">$WDIR</span>/log/DAN_msa.stderr</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a><span class="ex">114</span> fi </span></code></pre></div>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20230430/20230430170143.png" alt="第 110 行 “if $count” 那里做了检测，只有未生成自己想要的文件才运行下面的代码，避免浪费时间。可第 113 行有没有对运行的脚本结果进行判断，导致这里明明出现了问题，后面的代码仍然运行" />
+<figcaption aria-hidden="true">第 110 行 “if $count” 那里做了检测，只有未生成自己想要的文件才运行下面的代码，避免浪费时间。可第 113 行有没有对运行的脚本结果进行判断，导致这里明明出现了问题，后面的代码仍然运行</figcaption>
+</figure>
+<p>这种错误可能让人做出错误判断，例如无法正确找到出错的地方。</p>
+<p>这种错误是故意的还是无意的？应该不是无意的，而是故意的，因为在 RoseTTAFold 的 README.md 文件中，团队表示这两个脚本只是简单让我们知道这个程序怎么用而已。由此可知这两个脚本的目的只是为了演示，所以他们简化了步骤，也就让脚本健壮性差很多。</p>
+<p>上面的脚本可以改成：</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="ex">106</span> <span class="co">############################################################</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="ex">107</span> <span class="co"># 6. Pick final models</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="ex">108</span> <span class="co">############################################################</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="ex">109</span> count=<span class="va">$(</span><span class="fu">find</span> <span class="va">$WDIR</span>/pdb-3track <span class="at">-maxdepth</span> 1 <span class="at">-name</span> <span class="st">&#39;*.npz&#39;</span> <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-v</span> <span class="st">&#39;features&#39;</span> <span class="kw">|</span> <span class="fu">wc</span> <span class="at">-l</span><span class="va">)</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a><span class="ex">110</span> if [ <span class="st">&quot;</span><span class="va">$count</span><span class="st">&quot;</span> <span class="at">-lt</span> <span class="st">&quot;15&quot;</span> ]<span class="kw">;</span> <span class="cf">then</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a><span class="ex">111</span>   <span class="co"># run DeepAccNet-msa</span></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a><span class="ex">112</span>   echo <span class="st">&quot;Running DeepAccNet-msa&quot;</span></span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a><span class="ex">113</span>   if ! python <span class="va">$PIPEDIR</span>/DAN-msa/ErrorPredictorMSA.py <span class="at">--roll</span> <span class="at">-p</span> <span class="va">$CPU</span> <span class="va">$WDIR</span>/t000_.3track.npz <span class="va">$WDIR</span>/pdb-3track <span class="va">$WDIR</span>/pdb-3track <span class="dv">1</span><span class="op">&gt;</span> <span class="va">$WDIR</span>/log/DAN_msa.stdout <span class="dv">2</span><span class="op">&gt;</span> <span class="va">$WDIR</span>/log/DAN_msa.stderr<span class="kw">;</span> <span class="cf">then</span></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a><span class="ex">114</span>     echo <span class="st">&quot;run DeepAccNet-msa: Error!&quot;</span></span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a><span class="ex">115</span>     exit 1</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a><span class="ex">116</span>   fi</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a><span class="ex">117</span> fi </span></code></pre></div>
+<p>这样只要脚本没运行成功，后面的命令是无法执行的，而且根据输出可以明显看到是哪一步出了问题。同理，脚本里其他代码的运行都可以如此判断。</p>
+<p>还有一点，就是我在文中调侃的报错信息：</p>
+<blockquote>
+<p>While processing /home/chunshuyumao/Downloads/RoseTTAFold/example/mytest/pdb-3track/model0_1_0.05.features.npz: ‘pyrosetta.rosetta.utility.graph.EdgeListConstItera’ object has no attribute ‘__mul__’</p>
+</blockquote>
+<p>这里用的是 <code>try/catch</code> 进行错误捕捉，用 <code>try/catch</code> 我觉得不合适，但是无所谓，因为这是个人习惯问题。我不喜欢 <code>try/catch</code>，他们没必要惯着我。可问题是，为什么错误信息不给个位置和文件？这个我非常不理解。</p>
+<p>一般来说，如果选择报错，特别是这种直接不处理的异常，应该给个提示，例如：</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>While processing `<span class="op">/</span>home<span class="op">/</span>chunshuyumao<span class="op">/</span>Downloads<span class="op">/</span>RoseTTAFold<span class="op">/</span>example<span class="op">/</span>mytest<span class="op">/</span>pdb<span class="op">-</span><span class="dv">3</span><span class="er">track</span><span class="op">/</span>model0_1_0<span class="fl">.05</span>.features.npz` <span class="kw">in</span> <span class="bu">file</span> `<span class="op">/</span>home<span class="op">/</span>chunshuyumao<span class="op">/</span>test.py`, <span class="dv">619</span>: <span class="st">&#39;pyrosetta.rosetta.utility.graph.EdgeListConstItera&#39;</span> <span class="bu">object</span> has no attribute <span class="st">&#39;__mul__&#39;</span></span></code></pre></div>
+<p>这样出现问题，其他人就可以快速定位了。当然，我觉得罪魁祸首还是 <code>try/catch</code>。愿世间没有 <code>try/catch</code>。</p>
+<h1 class="unnumbered" id="bibliography">参考文献</h1>
+<div id="refs" class="references csl-bib-body" data-entry-spacing="0" role="list">
+<div id="ref-AccuratePredictionProtein2021" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[1] </div><div class="csl-right-inline">Baek M, DiMaio F, Anishchenko I, <em>et al</em> Accurate prediction of protein structures and interactions using a three-track neural network. <em>Science</em>, 2021, 373(6557): 871-876.</div>
+</div>
+</div>
+</div>
+
+  <nav class="float-nav" aria-label="快捷导航">
+  <button type="button" class="fn-btn" id="fn-list" title="返回列表" aria-label="返回列表">
+    
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+       <line x1="8" y1="6" x2="21" y2="6"/>
+       <line x1="8" y1="12" x2="21" y2="12"/>
+       <line x1="8" y1="18" x2="21" y2="18"/>
+       <circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>
+    </svg>
+  </button>
+  <button type="button" class="fn-btn" id="fn-top" title="回到顶部" aria-label="回到顶部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 15 12 9 18 15"/>
+        </svg>
+      </button>
+      <button type="button" class="fn-btn" id="fn-bottom" title="回到底部" aria-label="回到底部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+    </nav>
+
+  <nav class="post-nav">
+    
+      <a class="prev" href="/posts/Use-vim-pandoc-syntax-plugin-in-vim/"><span class="label">← 上一篇</span><span class="title">在 VIM 中安装 vim-pandoc-syntax 插件</span></a>
+    
+    
+      <a class="next" href="/posts/typepad-typingasplaying-designmotivation/"><span class="label">下一篇 →</span><span class="title">typepad — 打字即演奏（设计动机）</span></a>
+    
+  </nav>
+</article>
+
+<aside id="toc-panel" class="toc-panel" aria-hidden="true">
+  <button id="toc-toggle" class="toc-toggle" title="目录">目录</button>
+  <nav class="toc-body"></nav>
+</aside>
+
+
+</main>
+<footer class="site-footer">
+  <span>© chunshuyumao</span>
+  <a href="/rss.xml">RSS</a>
+</footer>
+<script src="/js/theme.js"></script>
+<script src="/js/code-copy.js"></script>
+<script src="/js/toc.js"></script>
+<script src="/js/float-nav.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,691 @@
+
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>typepad 的数学模型 · 椿树与猫</title>
+
+<link rel="canonical" href="https://chunshuyumao.github.io/posts/themathematicalmodeloftypepad/">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/highlight.css">
+<link rel="alternate" type="application/rss+xml" href="/rss.xml">
+<script>
+(function(){var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark';})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">椿树与猫</a>
+  <nav>
+    <a href="/archives/">归档</a>
+    <a href="/tags/">标签</a>
+    <a href="/search/">搜索</a>
+    <button id="theme-toggle" title="切换主题">◐</button>
+  </nav>
+</header>
+<main>
+
+  
+<article class="post">
+  <h1>typepad 的数学模型</h1>
+  <div class="meta">
+    <time datetime="2026-12-12">2026年12月12日</time>
+    · <a class="tag" href="/tags/Linux/">Linux</a> <a class="tag" href="/tags/%e7%bc%96%e7%a8%8b/">编程</a> 
+  </div>
+
+  <details class="toc-mobile">
+    <summary>目录</summary>
+    <nav class="toc-body"></nav>
+  </details>
+
+  <div class="prose"><h1 id="前言">前言</h1>
+<p>其实这篇文章才是我的目的。我一直很好奇：整个世界的大佬都在用数学模型模拟这模拟那的，感觉很酷呀，我也要这么干！</p>
+<p>其实模拟很简单，“模拟”的本质就是“抽象”。比如“x 的取值范围是 1-2”，用“抽象”表达就是“钳制变量 x 于 [1,2] 之间”，用数学公式就是 <code>clamp(x, 1, 2)</code>。</p>
+<p>这种表示一出来，自己简直是数学天才！</p>
+<p>然后我就花了好长时间，整理我的代码，进行抽象化。</p>
+<p>好了，下面是我的杰作。</p>
+<h1 id="typepad-的数学模型从击键能量到氛围音乐">typepad 的数学模型：从击键能量到氛围音乐</h1>
+<p>下面按“能量 → 状态 → 和声 → 音色 → 空间”的顺序，把整套系统拆成若干数学式子。每个符号都给出含义与对应的代码位置。</p>
+<h2 id="符号约定">符号约定</h2>
+<p>先统一把文里出现过的记号说清楚，后面不再重复解释。</p>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>t</mi><mo>−</mo></msup><annotation encoding="application/x-tex">t^-</annotation></semantics></math></td>
+<td><strong>左极限</strong>：时刻 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math> 之前那一瞬间的值，即本次处理之前的旧值</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>t</mi><mo>+</mo></msup><annotation encoding="application/x-tex">t^+</annotation></semantics></math></td>
+<td><strong>右极限</strong>：时刻 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math> 之后那一瞬间的值</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>x</mi><mo>′</mo></msup><annotation encoding="application/x-tex">x&#39;</annotation></semantics></math></td>
+<td>更新后的<strong>新值</strong>，区别于更新前的 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math></td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>x</mi><mo>*</mo></msup><annotation encoding="application/x-tex">x^\ast</annotation></semantics></math></td>
+<td><strong>目标值</strong>：不直接赋值，而是按步长缓慢靠拢的目标</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mspace width="0.167em"></mspace><mi>P</mi><mspace width="0.167em"></mspace><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[\,P\,]</annotation></semantics></math></td>
+<td><strong>指示函数</strong>：命题 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math> 为真取 1，为假取 0</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mo>∼</mo><mi>U</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\xi \sim U(0,1)</annotation></semantics></math></td>
+<td>取自 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[0,1]</annotation></semantics></math> 均匀分布的随机数</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mi>p</mi></msub><annotation encoding="application/x-tex">Q_p</annotation></semantics></math></td>
+<td>经验 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math> 分位数（如 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mn>0.30</mn></msub><annotation encoding="application/x-tex">Q_{0.30}</annotation></semantics></math> 是 30% 分位数）</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mrow><mi mathvariant="normal">w</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">p</mi></mrow><mrow><mo stretchy="false" form="prefix">[</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false" form="postfix">]</mo></mrow></msub><annotation encoding="application/x-tex">\mathrm{wrap}_{[a,b]}</annotation></semantics></math></td>
+<td>反复加减小周期，把值折叠进区间 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[a,b]</annotation></semantics></math></td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">p</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{clamp}(x,a,b)</annotation></semantics></math></td>
+<td>把 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math> 限制在 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[a,b]</annotation></semantics></math> 内</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="一能量注入击键作为脉冲源">一、能量注入：击键作为脉冲源</h2>
+<h3 id="原始能量累积">1.1 原始能量累积</h3>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mtext mathvariant="normal">raw</mtext></msub><mo stretchy="false" form="prefix">(</mo><msup><mi>t</mi><mo>+</mo></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mi mathvariant="normal">min</mi><mo>&#8289;</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>,</mo><mspace width="0.278em"></mspace><msub><mi>E</mi><mtext mathvariant="normal">raw</mtext></msub><mo stretchy="false" form="prefix">(</mo><msup><mi>t</mi><mo>−</mo></msup><mo stretchy="false" form="postfix">)</mo><mo>+</mo><msub><mi>g</mi><mi>k</mi></msub><mo>⋅</mo><mi mathvariant="normal">Δ</mi><mi>n</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">E_{\text{raw}}(t^+) = \min\left(1,\; E_{\text{raw}}(t^-) + g_k \cdot \Delta n\right)</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mtext mathvariant="normal">raw</mtext></msub><annotation encoding="application/x-tex">E_{\text{raw}}</annotation></semantics></math>：线性慢变量形式的“原始能量”，取值 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[0,1]</annotation></semantics></math>。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>g</mi><mi>k</mi></msub><annotation encoding="application/x-tex">g_k</annotation></semantics></math>：每次击键注入的能量，配置项 <code>key_gain</code>，默认 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.07</mn><annotation encoding="application/x-tex">0.07</annotation></semantics></math>。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">\Delta n</annotation></semantics></math>：本音频块内新增的有效击键数。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">min</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mi>⋅</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\min(1,\cdot)</annotation></semantics></math>：饱和上限，约 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mn>0.07</mn><mo>≈</mo><mn>15</mn></mrow><annotation encoding="application/x-tex">1/0.07 \approx 15</annotation></semantics></math> 键达到满能量。</li>
+</ul>
+<p>代码在 <code>engine.c</code> 的 <code>tp_engine_process</code> 第 2 步：</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>key_delta <span class="op">&gt;</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">...</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    e<span class="op">-&gt;</span>e_raw <span class="op">+=</span> c<span class="op">-&gt;</span>key_gain <span class="op">*</span> <span class="op">(</span><span class="dt">float</span><span class="op">)</span>key_delta<span class="op">;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>e<span class="op">-&gt;</span>e_raw <span class="op">&gt;</span> <span class="fl">1.0</span><span class="bu">f</span><span class="op">)</span> e<span class="op">-&gt;</span>e_raw <span class="op">=</span> <span class="fl">1.0</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>关键设计：<strong>按键不携带音高信息</strong>，只贡献标量能量。</p>
+<p>“有效击键”的判定在 <code>keys.c</code>：只统计 <code>is_typing_key</code> 为真的按键（字母、数字、空格、回车、退格、标点、小键盘等），修饰键、功能键、方向键一律不计；并且只算按下沿（<code>ev.value == 1</code>），长按重复不重复注入。</p>
+<h3 id="能量的快起慢落">1.2 能量的快起慢落</h3>
+<p>原始能量是线性慢变量，但对外输出的能量 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>E</mi><annotation encoding="application/x-tex">E</annotation></semantics></math> 有非对称的时间常数：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo stretchy="false" form="prefix">(</mo><msup><mi>t</mi><mo>+</mo></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mrow><mi mathvariant="normal">min</mi><mo>&#8289;</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>E</mi><mtext mathvariant="normal">raw</mtext><mo>*</mo></msubsup><mo>,</mo><mspace width="0.278em"></mspace><mi>E</mi><mo stretchy="false" form="prefix">(</mo><msup><mi>t</mi><mo>−</mo></msup><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mstyle displaystyle="true"><mfrac><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><msub><mi>τ</mi><mi>a</mi></msub></mfrac></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><msubsup><mi>E</mi><mtext mathvariant="normal">raw</mtext><mo>*</mo></msubsup><mo>≥</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><msup><mi>t</mi><mo>−</mo></msup><mo stretchy="false" form="postfix">)</mo></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><msubsup><mi>E</mi><mtext mathvariant="normal">raw</mtext><mo>*</mo></msubsup><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><msubsup><mi>E</mi><mtext mathvariant="normal">raw</mtext><mo>*</mo></msubsup><mo>&lt;</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><msup><mi>t</mi><mo>−</mo></msup><mo stretchy="false" form="postfix">)</mo></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">E(t^+) =
+\begin{cases}
+\min\left(E_{\text{raw}}^\ast,\; E(t^-) + \dfrac{\Delta t}{\tau_a}\right), &amp; E_{\text{raw}}^\ast \ge E(t^-)\\[6pt]
+E_{\text{raw}}^\ast, &amp; E_{\text{raw}}^\ast &lt; E(t^-)
+\end{cases}</annotation></semantics></math></p>
+<p>其中 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>E</mi><mtext mathvariant="normal">raw</mtext><mo>*</mo></msubsup><annotation encoding="application/x-tex">E_{\text{raw}}^\ast</annotation></semantics></math> 是本块先做完衰减后的 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mtext mathvariant="normal">raw</mtext></msub><annotation encoding="application/x-tex">E_{\text{raw}}</annotation></semantics></math>（见 1.3）。</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>a</mi></msub><annotation encoding="application/x-tex">\tau_a</annotation></semantics></math>：attack 时间常数，配置 <code>attack_time</code>，默认 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.08</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">s</mtext></mrow><annotation encoding="application/x-tex">0.08\,\text{s}</annotation></semantics></math>。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta t</annotation></semantics></math>：音频块时长 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>/</mi><msub><mi>f</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">n/f_s</annotation></semantics></math>。</li>
+<li>上升时受 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>a</mi></msub><annotation encoding="application/x-tex">\tau_a</annotation></semantics></math> 限制（约 80 ms 涌起），下降时直接跟随 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mtext mathvariant="normal">raw</mtext></msub><annotation encoding="application/x-tex">E_{\text{raw}}</annotation></semantics></math>。</li>
+</ul>
+<p>代码：</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>e<span class="op">-&gt;</span>e <span class="op">&gt;</span> e<span class="op">-&gt;</span>e_raw<span class="op">)</span> e<span class="op">-&gt;</span>e <span class="op">=</span> e<span class="op">-&gt;</span>e_raw<span class="op">;</span> <span class="co">/* 释放：跟随线性衰减 */</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>    e<span class="op">-&gt;</span>e <span class="op">=</span> fminf<span class="op">(</span>e<span class="op">-&gt;</span>e_raw<span class="op">,</span> e<span class="op">-&gt;</span>e <span class="op">+</span> dt <span class="op">/</span> c<span class="op">-&gt;</span>attack_time<span class="op">);</span></span></code></pre></div>
+<h3 id="原始能量的分段线性衰减">1.3 原始能量的分段线性衰减</h3>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mtext mathvariant="normal">raw</mtext></msub><annotation encoding="application/x-tex">E_{\text{raw}}</annotation></semantics></math> 的衰减速率由状态决定：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><msub><mi>E</mi><mtext mathvariant="normal">raw</mtext></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mi>−</mi><mfrac><mrow><mi>k</mi><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">state</mtext><mo stretchy="false" form="postfix">)</mo></mrow><msub><mi>τ</mi><mi>r</mi></msub></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mi>k</mi><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">state</mtext><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>0.35</mn><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">BREATHING</mtext></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>2.00</mn><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">FADING</mtext></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>1.00</mn><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">PLAYING / SILENT</mtext></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">\frac{dE_{\text{raw}}}{dt} = -\frac{k(\text{state})}{\tau_r}, \qquad
+k(\text{state}) = \begin{cases}
+0.35, &amp; \text{BREATHING}\\
+2.00, &amp; \text{FADING}\\
+1.00, &amp; \text{PLAYING / SILENT}
+\end{cases}</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>r</mi></msub><annotation encoding="application/x-tex">\tau_r</annotation></semantics></math>：release 时间常数，配置 <code>release_time</code>，默认 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">s</mtext></mrow><annotation encoding="application/x-tex">12\,\text{s}</annotation></semantics></math>。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>：状态相关的衰减倍率。默认档为 1.0，呼吸档几乎不掉能量（保留 pad 陪伴思考），渐弱档加速下沉。</li>
+</ul>
+<p>代码：</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> k <span class="op">=</span> <span class="fl">1.0</span><span class="bu">f</span><span class="op">;</span> <span class="co">/* 默认 1.0，对应 PLAYING / SILENT */</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span>      <span class="op">(</span>e<span class="op">-&gt;</span>state <span class="op">==</span> TP_BREATHING<span class="op">)</span> k <span class="op">=</span> <span class="fl">0.35</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span>e<span class="op">-&gt;</span>state <span class="op">==</span> TP_FADING<span class="op">)</span>    k <span class="op">=</span> <span class="fl">2.00</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>e<span class="op">-&gt;</span>e_raw <span class="op">-=</span> dt <span class="op">*</span> k <span class="op">/</span> c<span class="op">-&gt;</span>release_time<span class="op">;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>e<span class="op">-&gt;</span>e_raw <span class="op">&lt;</span> <span class="fl">0.0</span><span class="bu">f</span><span class="op">)</span> e<span class="op">-&gt;</span>e_raw <span class="op">=</span> <span class="fl">0.0</span><span class="bu">f</span><span class="op">;</span></span></code></pre></div>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>a</mi></msub><mo>=</mo><mn>0.08</mn></mrow><annotation encoding="application/x-tex">\tau_a = 0.08</annotation></semantics></math> 与 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>r</mi></msub><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">\tau_r = 12</annotation></semantics></math> 相差 150 倍，这个<strong>严格不对称</strong>是“击键声不立刻停止”的核心手感来源。</p>
+<hr />
+<h2 id="二状态机基于空闲时间的阈值判定">二、状态机：基于空闲时间的阈值判定</h2>
+<p>设 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mtext mathvariant="normal">key</mtext></msub><annotation encoding="application/x-tex">t_{\text{key}}</annotation></semantics></math> 为最后一次有效击键时刻，空闲时长</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">Δ</mi><mtext mathvariant="normal">idle</mtext></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>t</mi><mo>−</mo><msub><mi>t</mi><mtext mathvariant="normal">key</mtext></msub></mrow><annotation encoding="application/x-tex">\Delta_{\text{idle}}(t) = t - t_{\text{key}}</annotation></semantics></math></p>
+<p>状态转移规则：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">state</mtext><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">PLAYING</mtext><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi mathvariant="normal">Δ</mi><mtext mathvariant="normal">idle</mtext></msub><mo>≤</mo><msub><mi>θ</mi><mi>b</mi></msub></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">BREATHING</mtext><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>θ</mi><mi>b</mi></msub><mo>&lt;</mo><msub><mi mathvariant="normal">Δ</mi><mtext mathvariant="normal">idle</mtext></msub><mo>≤</mo><msub><mi>θ</mi><mi>f</mi></msub></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">FADING</mtext><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi mathvariant="normal">Δ</mi><mtext mathvariant="normal">idle</mtext></msub><mo>&gt;</mo><msub><mi>θ</mi><mi>f</mi></msub></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">\text{state}(t) =
+\begin{cases}
+\text{PLAYING}, &amp; \Delta_{\text{idle}} \le \theta_b\\
+\text{BREATHING}, &amp; \theta_b &lt; \Delta_{\text{idle}} \le \theta_f\\
+\text{FADING}, &amp; \Delta_{\text{idle}} &gt; \theta_f
+\end{cases}</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>b</mi></msub><annotation encoding="application/x-tex">\theta_b</annotation></semantics></math>：呼吸阈值，运行时变量 <code>breath_eff</code>，初值配置 <code>breath_after</code>（默认 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">s</mtext></mrow><annotation encoding="application/x-tex">2\,\text{s}</annotation></semantics></math>）。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>f</mi></msub><annotation encoding="application/x-tex">\theta_f</annotation></semantics></math>：渐弱阈值，运行时变量 <code>fade_eff</code>，初值配置 <code>fade_after</code>（默认 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>15</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">s</mtext></mrow><annotation encoding="application/x-tex">15\,\text{s}</annotation></semantics></math>）。</li>
+</ul>
+<p>代码：</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>idle <span class="op">&gt;</span> e<span class="op">-&gt;</span>fade_eff<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">...</span> e<span class="op">-&gt;</span>state <span class="op">=</span> TP_FADING<span class="op">;</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span>idle <span class="op">&gt;</span> e<span class="op">-&gt;</span>breath_eff<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>e<span class="op">-&gt;</span>state <span class="op">==</span> TP_PLAYING<span class="op">)</span> e<span class="op">-&gt;</span>state <span class="op">=</span> TP_BREATHING<span class="op">;</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p><strong>迟滞不对称</strong>：任意一次击键立即回到 PLAYING，而进入 BREATHING/FADING 需要满足时间条件。所以状态机对“回来”极其敏感，对“离开”极其迟钝。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">state</mtext><mo stretchy="false" form="prefix">(</mo><msup><mi>t</mi><mo>+</mo></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mtext mathvariant="normal">PLAYING</mtext><mspace width="1.0em"></mspace><mtext mathvariant="normal">只要</mtext><mspace width="0.222em"></mspace><mi mathvariant="normal">Δ</mi><mi>n</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\text{state}(t^+) = \text{PLAYING} \quad \text{只要}\ \Delta n &gt; 0</annotation></semantics></math></p>
+<p>代码里同时做的几件事：</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>key_delta <span class="op">&gt;</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>now <span class="op">-</span> e<span class="op">-&gt;</span>last_key <span class="op">&gt;</span> e<span class="op">-&gt;</span>breath_eff<span class="op">)</span> e<span class="op">-&gt;</span>streak_start <span class="op">=</span> now<span class="op">;</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    e<span class="op">-&gt;</span>last_key <span class="op">=</span> now<span class="op">;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>e<span class="op">-&gt;</span>state <span class="op">==</span> TP_SILENT <span class="op">||</span> e<span class="op">-&gt;</span>state <span class="op">==</span> TP_FADING<span class="op">)</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        e<span class="op">-&gt;</span>swell <span class="op">=</span> <span class="fl">1.0</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    e<span class="op">-&gt;</span>state <span class="op">=</span> TP_PLAYING<span class="op">;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    e<span class="op">-&gt;</span>fade_begin <span class="op">=</span> <span class="op">-</span><span class="fl">1.0</span><span class="op">;</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">...</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p><strong>回归上扬</strong>也被这一次击键触发：只要是从 SILENT 或 FADING 被拉回，就置 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">S = 1</annotation></semantics></math>。</p>
+<p><code>fade_begin</code> 被清成 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math> 意味着<strong>渐弱不是单向的</strong>：按下式给出的 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">F(t)</annotation></semantics></math> 只在没有新击键时才单调下降；一旦中途又开始打字，渐弱立刻撤销、音量回到上扬包络。这是“打字即演奏”最重要的手感保证，公式 4 节只描述了“没人打字”的那条分支。</p>
+<hr />
+<h2 id="三自适应阈值从停顿分布学习">三、自适应阈值：从停顿分布学习</h2>
+<h3 id="停顿样本的筛选">3.1 停顿样本的筛选</h3>
+<p>只有满足下式的击键间隔才进入直方图：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">s</mtext><mo>&lt;</mo><mi mathvariant="normal">Δ</mi><mo>&lt;</mo><mn>60</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">s</mtext><mspace width="1.0em"></mspace><mtext mathvariant="normal">and</mtext><mspace width="1.0em"></mspace><mi mathvariant="normal">Δ</mi><mo>&gt;</mo><msub><mi>θ</mi><mi>b</mi></msub></mrow><annotation encoding="application/x-tex">0.5\,\text{s} &lt; \Delta &lt; 60\,\text{s}
+\quad\text{and}\quad
+\Delta &gt; \theta_b</annotation></semantics></math></p>
+<ul>
+<li>下界 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">s</mtext></mrow><annotation encoding="application/x-tex">0.5\,\text{s}</annotation></semantics></math>：排除打字过程中的正常键间间隔（约 0.2 s），否则阈值会被拉到下限。</li>
+<li>上界 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">s</mtext></mrow><annotation encoding="application/x-tex">60\,\text{s}</annotation></semantics></math>：视为离开而非思考。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo>&gt;</mo><msub><mi>θ</mi><mi>b</mi></msub></mrow><annotation encoding="application/x-tex">\Delta &gt; \theta_b</annotation></semantics></math>：只学习“超过当前呼吸阈值的停顿”。</li>
+</ul>
+<p>代码在 <code>push_pause</code> 与 <code>tp_engine_process</code> 第 1 步：</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>iv <span class="op">&lt;</span> <span class="fl">0.5</span><span class="bu">f</span><span class="op">)</span>  <span class="cf">return</span><span class="op">;</span>      <span class="co">/* 不算停顿 */</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>iv <span class="op">&gt;</span> <span class="fl">60.0</span><span class="bu">f</span><span class="op">)</span> <span class="cf">return</span><span class="op">;</span>      <span class="co">/* 那是离开，不是思考 */</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>iv <span class="op">&gt;</span> e<span class="op">-&gt;</span>breath_eff<span class="op">)</span> <span class="op">{</span> push_pause<span class="op">(</span>e<span class="op">,</span> iv<span class="op">);</span> got <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> <span class="op">}</span></span></code></pre></div>
+<p>样本存在容量 64 的环形缓冲里，样本数 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>≤</mo><mn>64</mn></mrow><annotation encoding="application/x-tex">N \le 64</annotation></semantics></math>。</p>
+<h3 id="分位数估计">3.2 分位数估计</h3>
+<p>设样本集为 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi mathvariant="normal">Δ</mi><mi>i</mi></msub><msubsup><mo stretchy="false" form="postfix">}</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></msubsup></mrow><annotation encoding="application/x-tex">\{\Delta_i\}_{i=1}^{N}</annotation></semantics></math>（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>≤</mo><mn>64</mn></mrow><annotation encoding="application/x-tex">N \le 64</annotation></semantics></math>），排序后取分位数：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>θ</mi><mi>b</mi><mo>*</mo></msubsup><mo>=</mo><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">p</mi></mrow><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><msub><mi>Q</mi><mn>0.30</mn></msub><mo>,</mo><mspace width="0.278em"></mspace><mn>1.5</mn><mo>,</mo><mspace width="0.278em"></mspace><mn>15</mn><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\theta_b^{\ast} = \mathrm{clamp}\big(Q_{0.30},\; 1.5,\; 15\big)</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>θ</mi><mi>f</mi><mo>*</mo></msubsup><mo>=</mo><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">p</mi></mrow><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><msub><mi>Q</mi><mn>0.85</mn></msub><mo>×</mo><mn>1.25</mn><mo>,</mo><mspace width="0.278em"></mspace><mn>2.5</mn><mspace width="0.167em"></mspace><msubsup><mi>θ</mi><mi>b</mi><mo>*</mo></msubsup><mo>,</mo><mspace width="0.278em"></mspace><mn>60</mn><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\theta_f^{\ast} = \mathrm{clamp}\big(Q_{0.85} \times 1.25,\; 2.5\,\theta_b^{\ast},\; 60\big)</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mi>p</mi></msub><annotation encoding="application/x-tex">Q_p</annotation></semantics></math>：经验 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>-分位数，用线性插值计算。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mn>0.30</mn></msub><annotation encoding="application/x-tex">Q_{0.30}</annotation></semantics></math>：大多数思考停顿应落在呼吸档内。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Q</mi><mn>0.85</mn></msub><mo>×</mo><mn>1.25</mn></mrow><annotation encoding="application/x-tex">Q_{0.85} \times 1.25</annotation></semantics></math>：只有比绝大多数停顿更久才开始渐弱，乘 1.25 留余量。</li>
+</ul>
+<p>代码在 <code>recompute_thresholds</code>：</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> b <span class="op">=</span> pct<span class="op">(</span>a<span class="op">,</span> e<span class="op">-&gt;</span>hist_n<span class="op">,</span> <span class="fl">0.30</span><span class="bu">f</span><span class="op">);</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> f <span class="op">=</span> pct<span class="op">(</span>a<span class="op">,</span> e<span class="op">-&gt;</span>hist_n<span class="op">,</span> <span class="fl">0.85</span><span class="bu">f</span><span class="op">)</span> <span class="op">*</span> <span class="fl">1.25</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>b <span class="op">&lt;</span> <span class="fl">1.5</span><span class="bu">f</span><span class="op">)</span>  b <span class="op">=</span> <span class="fl">1.5</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>b <span class="op">&gt;</span> <span class="fl">15.0</span><span class="bu">f</span><span class="op">)</span> b <span class="op">=</span> <span class="fl">15.0</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>f <span class="op">&lt;</span> b <span class="op">*</span> <span class="fl">2.5</span><span class="bu">f</span><span class="op">)</span> f <span class="op">=</span> b <span class="op">*</span> <span class="fl">2.5</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>f <span class="op">&gt;</span> <span class="fl">60.0</span><span class="bu">f</span><span class="op">)</span>  f <span class="op">=</span> <span class="fl">60.0</span><span class="bu">f</span><span class="op">;</span></span></code></pre></div>
+<p>其中 <code>pct</code> 实现线性插值分位数：</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> idx <span class="op">=</span> p <span class="op">*</span> <span class="op">(</span>n <span class="op">-</span> <span class="dv">1</span><span class="op">);</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> i <span class="op">=</span> <span class="op">(</span><span class="dt">int</span><span class="op">)</span>idx<span class="op">;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> fr <span class="op">=</span> idx <span class="op">-</span> i<span class="op">;</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>i <span class="op">+</span> <span class="dv">1</span> <span class="op">&gt;=</span> n<span class="op">)</span> <span class="cf">return</span> a<span class="op">[</span>n <span class="op">-</span> <span class="dv">1</span><span class="op">];</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span> a<span class="op">[</span>i<span class="op">]</span> <span class="op">*</span> <span class="op">(</span><span class="fl">1.0</span><span class="bu">f</span> <span class="op">-</span> fr<span class="op">)</span> <span class="op">+</span> a<span class="op">[</span>i <span class="op">+</span> <span class="dv">1</span><span class="op">]</span> <span class="op">*</span> fr<span class="op">;</span></span></code></pre></div>
+<h3 id="指数滑动平均更新">3.3 指数滑动平均更新</h3>
+<p>阈值不跳变，而是向目标缓慢靠拢：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mi>b</mi></msub><mo>←</mo><msub><mi>θ</mi><mi>b</mi></msub><mo>+</mo><msub><mi>α</mi><mi>b</mi></msub><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msubsup><mi>θ</mi><mi>b</mi><mo>*</mo></msubsup><mo>−</mo><msub><mi>θ</mi><mi>b</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>θ</mi><mi>f</mi></msub><mo>←</mo><msub><mi>θ</mi><mi>f</mi></msub><mo>+</mo><msub><mi>α</mi><mi>f</mi></msub><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msubsup><mi>θ</mi><mi>f</mi><mo>*</mo></msubsup><mo>−</mo><msub><mi>θ</mi><mi>f</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\theta_b \leftarrow \theta_b + \alpha_b\,(\theta_b^{\ast} - \theta_b),\qquad
+\theta_f \leftarrow \theta_f + \alpha_f\,(\theta_f^{\ast} - \theta_f)</annotation></semantics></math></p>
+<p>步长带冷启动加速：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mrow><mi mathvariant="normal">min</mi><mo>&#8289;</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><mrow><mi>N</mi><mo>−</mo><mn>3</mn></mrow></mfrac><mo>,</mo><mspace width="0.167em"></mspace><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>α</mi><mi>b</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">max</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>s</mi><mo>,</mo><mspace width="0.167em"></mspace><mn>0.15</mn><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>α</mi><mi>f</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">max</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>s</mi><mo>,</mo><mspace width="0.167em"></mspace><mn>0.10</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">s = \min\left(\frac{1}{N-3},\,1\right),\qquad
+\alpha_b = \max(s,\,0.15),\qquad
+\alpha_f = \max(s,\,0.10)</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>：当前样本数。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math> 小时 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>≈</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">s \approx 0.5</annotation></semantics></math>，几步就收敛；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>≥</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">N \ge 10</annotation></semantics></math> 后 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math> 回落到 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.1</mn><annotation encoding="application/x-tex">0.1</annotation></semantics></math> 以下，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math> 固定为 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.15</mn><mi>/</mi><mn>0.10</mn></mrow><annotation encoding="application/x-tex">0.15/0.10</annotation></semantics></math>。</li>
+<li>上界的 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">min</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>⋅</mi><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\min(\cdot,1)</annotation></semantics></math> 不可省：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>4</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">N=4,5</annotation></semantics></math> 时 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>N</mi><mo>−</mo><mn>3</mn><mo stretchy="false" form="postfix">)</mo><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">1/(N-3) &gt; 1</annotation></semantics></math>，若直接取 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\alpha&gt;1</annotation></semantics></math>，更新会<strong>越过目标值</strong>并来回振荡。</li>
+</ul>
+<p>代码：</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> step <span class="op">=</span> <span class="fl">1.0</span><span class="bu">f</span> <span class="op">/</span> <span class="op">(</span><span class="dt">float</span><span class="op">)(</span>e<span class="op">-&gt;</span>hist_n <span class="op">-</span> <span class="dv">3</span><span class="op">);</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>step <span class="op">&gt;</span> <span class="fl">1.0</span><span class="bu">f</span><span class="op">)</span> step <span class="op">=</span> <span class="fl">1.0</span><span class="bu">f</span><span class="op">;</span> <span class="co">/* 必须钳到 1，否则冷启动会过冲 */</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> ab <span class="op">=</span> step <span class="op">&gt;</span> <span class="fl">0.15</span><span class="bu">f</span> <span class="op">?</span> step <span class="op">:</span> <span class="fl">0.15</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> af <span class="op">=</span> step <span class="op">&gt;</span> <span class="fl">0.10</span><span class="bu">f</span> <span class="op">?</span> step <span class="op">:</span> <span class="fl">0.10</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>e<span class="op">-&gt;</span>breath_eff <span class="op">+=</span> <span class="op">(</span>b <span class="op">-</span> e<span class="op">-&gt;</span>breath_eff<span class="op">)</span> <span class="op">*</span> ab<span class="op">;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>e<span class="op">-&gt;</span>fade_eff   <span class="op">+=</span> <span class="op">(</span>f <span class="op">-</span> e<span class="op">-&gt;</span>fade_eff<span class="op">)</span>   <span class="op">*</span> af<span class="op">;</span></span></code></pre></div>
+<p>另外，自适应只在 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>≥</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">N \ge 5</annotation></semantics></math> 时才会真正计算（<code>if (!e-&gt;cfg.adaptive || e-&gt;hist_n &lt; 5) return;</code>），所以前几次停顿阈值仍是配置里的固定值。</p>
+<hr />
+<h2 id="四渐弱乐句边界对齐">四、渐弱：乐句边界对齐</h2>
+<p>进入 FADING 时不立即衰减，而是等到当前和弦走完：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext mathvariant="normal">fade</mtext></msub><mo>=</mo><mi>t</mi><mo>+</mo><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">p</mi></mrow><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><msub><mi>T</mi><mtext mathvariant="normal">chord</mtext></msub><mo>−</mo><msub><mi>t</mi><mtext mathvariant="normal">chord</mtext></msub><mo>,</mo><mspace width="0.278em"></mspace><mn>0.15</mn><mo>,</mo><mspace width="0.278em"></mspace><mn>2.0</mn><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">t_{\text{fade}} = t + \mathrm{clamp}\big(T_{\text{chord}} - t_{\text{chord}},\; 0.15,\; 2.0\big)</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mtext mathvariant="normal">chord</mtext></msub><annotation encoding="application/x-tex">T_{\text{chord}}</annotation></semantics></math>：当前和弦总时长。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mtext mathvariant="normal">chord</mtext></msub><annotation encoding="application/x-tex">t_{\text{chord}}</annotation></semantics></math>：当前和弦已播放时长。</li>
+<li>钳制到 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0.15</mn><mo>,</mo><mn>2.0</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[0.15, 2.0]</annotation></semantics></math> 秒：最多再等 2 秒，绝不从句中掐断。</li>
+</ul>
+<p>代码：</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> remain <span class="op">=</span> e<span class="op">-&gt;</span>chord_dur <span class="op">-</span> e<span class="op">-&gt;</span>chord_t<span class="op">;</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>remain <span class="op">&lt;</span> <span class="fl">0.15</span><span class="op">)</span> remain <span class="op">=</span> <span class="fl">0.15</span><span class="op">;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>remain <span class="op">&gt;</span> <span class="fl">2.0</span><span class="op">)</span>  remain <span class="op">=</span> <span class="fl">2.0</span><span class="op">;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>e<span class="op">-&gt;</span>fade_begin <span class="op">=</span> now <span class="op">+</span> remain<span class="op">;</span></span></code></pre></div>
+<p>渐弱包络本身是线性的：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>1</mn><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>t</mi><mo>≤</mo><msub><mi>t</mi><mtext mathvariant="normal">fade</mtext></msub><mspace width="0.222em"></mspace><mtext mathvariant="normal">or break fading</mtext></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>1</mn><mo>−</mo><mstyle displaystyle="true"><mfrac><mrow><mi>t</mi><mo>−</mo><msub><mi>t</mi><mtext mathvariant="normal">fade</mtext></msub></mrow><msub><mi>T</mi><mtext mathvariant="normal">out</mtext></msub></mfrac></mstyle><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>t</mi><mtext mathvariant="normal">fade</mtext></msub><mo>&lt;</mo><mi>t</mi><mo>&lt;</mo><msub><mi>t</mi><mtext mathvariant="normal">fade</mtext></msub><mo>+</mo><msub><mi>T</mi><mtext mathvariant="normal">out</mtext></msub></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>0</mn><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>t</mi><mo>≥</mo><msub><mi>t</mi><mtext mathvariant="normal">fade</mtext></msub><mo>+</mo><msub><mi>T</mi><mtext mathvariant="normal">out</mtext></msub><mspace width="0.222em"></mspace><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">enter SILENT</mtext><mo stretchy="false" form="postfix">)</mo></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">F(t) =
+\begin{cases}
+1, &amp; t \le t_{\text{fade}}\ \text{or break fading}\\[4pt]
+1 - \dfrac{t - t_{\text{fade}}}{T_{\text{out}}}, &amp; t_{\text{fade}} &lt; t &lt; t_{\text{fade}} + T_{\text{out}}\\[6pt]
+0, &amp; t \ge t_{\text{fade}} + T_{\text{out}}\ (\text{enter SILENT})
+\end{cases}</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mtext mathvariant="normal">out</mtext></msub><annotation encoding="application/x-tex">T_{\text{out}}</annotation></semantics></math>：配置 <code>fade_out_time</code>，默认 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>6</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">s</mtext></mrow><annotation encoding="application/x-tex">6\,\text{s}</annotation></semantics></math>。</li>
+</ul>
+<p>代码：</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> fade <span class="op">=</span> <span class="fl">1.0</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>e<span class="op">-&gt;</span>fade_begin <span class="op">&gt;=</span> <span class="fl">0.0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>now <span class="op">&gt;</span> e<span class="op">-&gt;</span>fade_begin<span class="op">)</span> <span class="op">{</span> <span class="op">...</span> <span class="op">}</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>e<span class="op">-&gt;</span>state <span class="op">==</span> TP_SILENT<span class="op">)</span> fade <span class="op">=</span> <span class="fl">0.0</span><span class="bu">f</span><span class="op">;</span></span></code></pre></div>
+<p>注意：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mtext mathvariant="normal">fade</mtext></msub><annotation encoding="application/x-tex">t_{\text{fade}}</annotation></semantics></math> 被判定为“未进入渐弱”（即 <code>fade_begin &lt; 0</code>）时，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>≡</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">F \equiv 1</annotation></semantics></math>。这正是上一节说的“渐弱可被击键中断”在包络层面的体现。</p>
+<hr />
+<h2 id="五回归上扬swell-包络">五、回归上扬：swell 包络</h2>
+<p>击键把状态从 SILENT/FADING 拉回 PLAYING 时，设置 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">S = 1</annotation></semantics></math>，然后线性衰减：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><mi>S</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mi>−</mi><mfrac><mn>1</mn><msub><mi>T</mi><mi>s</mi></msub></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>T</mi><mi>s</mi></msub><mo>=</mo><mn>0.35</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">s</mtext></mrow><annotation encoding="application/x-tex">\frac{dS}{dt} = -\frac{1}{T_s},\qquad T_s = 0.35\,\text{s}</annotation></semantics></math></p>
+<p>代码：</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>e<span class="op">-&gt;</span>state <span class="op">==</span> TP_SILENT <span class="op">||</span> e<span class="op">-&gt;</span>state <span class="op">==</span> TP_FADING<span class="op">)</span> e<span class="op">-&gt;</span>swell <span class="op">=</span> <span class="fl">1.0</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>e<span class="op">-&gt;</span>swell <span class="op">-=</span> dt <span class="op">/</span> <span class="fl">0.35</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>e<span class="op">-&gt;</span>swell <span class="op">&lt;</span> <span class="fl">0.0</span><span class="bu">f</span><span class="op">)</span> e<span class="op">-&gt;</span>swell <span class="op">=</span> <span class="fl">0.0</span><span class="bu">f</span><span class="op">;</span></span></code></pre></div>
+<p>swell 进入主增益：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mtext mathvariant="normal">master</mtext></msub><mo>=</mo><mi>V</mi><mo>⋅</mo><mi>F</mi><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mn>0.5</mn><mo>+</mo><mn>0.5</mn><mi>E</mi><mo stretchy="false" form="postfix">)</mo><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mn>0.25</mn><mi>S</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">G_{\text{master}} = V \cdot F \cdot (0.5 + 0.5E)\cdot(1 + 0.25S)</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>：配置 <code>volume</code>。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>：渐弱包络。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>E</mi><annotation encoding="application/x-tex">E</annotation></semantics></math>：输出能量。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>：swell，最大提供 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>25</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">+25\%</annotation></semantics></math> 的瞬时上扬。</li>
+</ul>
+<p>代码：</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> master <span class="op">=</span> c<span class="op">-&gt;</span>volume <span class="op">*</span> fade <span class="op">*</span> <span class="op">(</span><span class="fl">0.5</span><span class="bu">f</span> <span class="op">+</span> <span class="fl">0.5</span><span class="bu">f</span> <span class="op">*</span> E<span class="op">)</span> <span class="op">*</span> <span class="op">(</span><span class="fl">1.0</span><span class="bu">f</span> <span class="op">+</span> <span class="fl">0.25</span><span class="bu">f</span> <span class="op">*</span> e<span class="op">-&gt;</span>swell<span class="op">);</span></span></code></pre></div>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>0.5</mn><mo>+</mo><mn>0.5</mn><mi>E</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(0.5 + 0.5E)</annotation></semantics></math> 意味着音量只有 6 dB 的动态——能量的主要表达手段是<strong>织体厚度与亮度</strong>，而不是响度。</p>
+<hr />
+<h2 id="六和声漂移voice-leading-与密度耦合">六、和声漂移：voice leading 与密度耦合</h2>
+<h3 id="和弦时长随能量变化">6.1 和弦时长随能量变化</h3>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext mathvariant="normal">chord</mtext></msub><mo>=</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">[</mo><msub><mi>T</mi><mi mathvariant="normal">max</mi></msub><mo>−</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>T</mi><mi mathvariant="normal">max</mi></msub><mo>−</mo><msub><mi>T</mi><mi mathvariant="normal">min</mi></msub><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>E</mi><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">]</mo><mo>⋅</mo><mo stretchy="false" form="prefix">(</mo><mn>0.9</mn><mo>+</mo><mn>0.2</mn><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">T_{\text{chord}} = \big[T_{\max} - (T_{\max} - T_{\min})\,E\big]\cdot(0.9 + 0.2\xi)</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi mathvariant="normal">min</mi></msub><mo>,</mo><msub><mi>T</mi><mi mathvariant="normal">max</mi></msub></mrow><annotation encoding="application/x-tex">T_{\min}, T_{\max}</annotation></semantics></math>：配置 <code>chord_min</code> / <code>chord_max</code>，默认 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>8</mn><annotation encoding="application/x-tex">8</annotation></semantics></math> / <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>14</mn><annotation encoding="application/x-tex">14</annotation></semantics></math> 秒。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ξ</mi><mo>∼</mo><mi>U</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\xi \sim U(0,1)</annotation></semantics></math>：随机抖动因子，避免机械感。</li>
+</ul>
+<p>打得越密（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>E</mi><annotation encoding="application/x-tex">E</annotation></semantics></math> 越高），和弦走得越快——音乐变“忙”而不变“快”。</p>
+<p>代码：</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> dur <span class="op">=</span> e<span class="op">-&gt;</span>cfg<span class="op">.</span>chord_max <span class="op">-</span> <span class="op">(</span>e<span class="op">-&gt;</span>cfg<span class="op">.</span>chord_max <span class="op">-</span> e<span class="op">-&gt;</span>cfg<span class="op">.</span>chord_min<span class="op">)</span> <span class="op">*</span> e<span class="op">-&gt;</span>e<span class="op">;</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>dur <span class="op">*=</span> <span class="fl">0.9</span><span class="bu">f</span> <span class="op">+</span> <span class="fl">0.2</span><span class="bu">f</span> <span class="op">*</span> rnd01<span class="op">();</span></span></code></pre></div>
+<p><strong>冷启动特例</strong>：首次进入非 SILENT 状态时，第一个和弦立即响起，不必等满 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mtext mathvariant="normal">chord</mtext></msub><annotation encoding="application/x-tex">T_{\text{chord}}</annotation></semantics></math>：</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(!</span>e<span class="op">-&gt;</span>started<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    e<span class="op">-&gt;</span>started <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    start_drone<span class="op">(</span>e<span class="op">);</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    e<span class="op">-&gt;</span>chord_t <span class="op">=</span> e<span class="op">-&gt;</span>chord_dur<span class="op">;</span>      <span class="co">/* 立刻出第一和弦 */</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    schedule_chord<span class="op">(</span>e<span class="op">,</span> <span class="dv">0</span><span class="op">);</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 id="voice-leading最近音选择">6.2 Voice leading：最近音选择</h3>
+<p>对每个声部 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>，给定目标和弦音 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>i</mi></msub><annotation encoding="application/x-tex">T_i</annotation></semantics></math> 与当前音 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>i</mi></msub><annotation encoding="application/x-tex">P_i</annotation></semantics></math>，选最近的八度移位：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>P</mi><mi>i</mi><mo>′</mo></msubsup><mo>=</mo><mrow><mi mathvariant="normal">arg</mi><mo>&#8289;</mo></mrow><munder><mi mathvariant="normal">min</mi><mrow><mi>k</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mi>−</mi><mn>2</mn><mo>,</mo><mi>…</mi><mo>,</mo><mn>2</mn><mo stretchy="false" form="postfix">}</mo></mrow></munder><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">|</mo><msub><mi>T</mi><mi>i</mi></msub><mo>+</mo><mn>12</mn><mi>k</mi><mo>−</mo><msub><mi>P</mi><mi>i</mi></msub><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">P_i&#39; = \arg\min_{k \in \{-2,\dots,2\}} \big|T_i + 12k - P_i\big|</annotation></semantics></math></p>
+<p>代码：</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> k <span class="op">=</span> <span class="op">-</span><span class="dv">2</span><span class="op">;</span> k <span class="op">&lt;=</span> <span class="dv">2</span><span class="op">;</span> k<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> cand <span class="op">=</span> t <span class="op">+</span> <span class="dv">12</span> <span class="op">*</span> k<span class="op">;</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> d <span class="op">=</span> cand <span class="op">-</span> prev<span class="op">;</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>d <span class="op">&lt;</span> <span class="dv">0</span><span class="op">)</span> d <span class="op">=</span> <span class="op">-</span>d<span class="op">;</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>d <span class="op">&lt;</span> bd<span class="op">)</span> <span class="op">{</span> bd <span class="op">=</span> d<span class="op">;</span> best <span class="op">=</span> cand<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>e<span class="op">-&gt;</span>pad<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> best<span class="op">;</span></span></code></pre></div>
+<p>四个声部各自独立移动，整体形成平滑的声部进行，而不是整块和弦平移。</p>
+<h3 id="调性移调">6.3 调性移调</h3>
+<p>配置的主音 <code>root</code> 是一个音级 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mi>…</mi><mo>,</mo><mn>11</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">r \in \{0,\dots,11\}</annotation></semantics></math>。以 D 大调（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">r=2</annotation></semantics></math>）为基准表，移调量为：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><msub><mrow><mi mathvariant="normal">w</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">p</mi></mrow><mrow><mo stretchy="false" form="prefix">[</mo><mi>−</mi><mn>6</mn><mo>,</mo><mn>6</mn><mo stretchy="false" form="postfix">]</mo></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mtext mathvariant="normal">base</mtext></msub><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>r</mi><mtext mathvariant="normal">base</mtext></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>2</mn><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">major</mtext></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>9</mn><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">minor</mtext></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">s = \mathrm{wrap}_{[-6,6]}(r - r_{\text{base}}),\qquad
+r_{\text{base}} = \begin{cases}2,&amp;\text{major}\\9,&amp;\text{minor}\end{cases}</annotation></semantics></math></p>
+<p>所有和弦表音高加上 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>，再把整体音域钳制回合理区间：低音 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mi>a</mi><mi>s</mi><msub><mi>s</mi><mi>i</mi></msub><mo>∈</mo><mo stretchy="false" form="prefix">[</mo><mn>33</mn><mo>,</mo><mn>50</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">bass_i \in [33,50]</annotation></semantics></math>，pad 四声部均值 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mrow><mi>p</mi><mi>a</mi><msub><mi>d</mi><mi>i</mi></msub></mrow><mo accent="true">¯</mo></mover><mo>∈</mo><mo stretchy="false" form="prefix">[</mo><mn>58</mn><mo>,</mo><mn>72</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">\overline{pad_i} \in [58,72]</annotation></semantics></math>。</p>
+<p>代码：</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="dt">const</span> <span class="dt">int</span> base_pc <span class="op">=</span> c<span class="op">-&gt;</span>minor <span class="op">?</span> <span class="dv">9</span> <span class="op">:</span> <span class="dv">2</span><span class="op">;</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> shift <span class="op">=</span> c<span class="op">-&gt;</span>root <span class="op">-</span> base_pc<span class="op">;</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> <span class="op">(</span>shift <span class="op">&gt;</span>  <span class="dv">6</span><span class="op">)</span> shift <span class="op">-=</span> <span class="dv">12</span><span class="op">;</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> <span class="op">(</span>shift <span class="op">&lt;</span> <span class="op">-</span><span class="dv">6</span><span class="op">)</span> shift <span class="op">+=</span> <span class="dv">12</span><span class="op">;</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> <span class="op">(</span>e<span class="op">-&gt;</span>bass_tab<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;</span> <span class="dv">33</span><span class="op">)</span> e<span class="op">-&gt;</span>bass_tab<span class="op">[</span>i<span class="op">]</span> <span class="op">+=</span> <span class="dv">12</span><span class="op">;</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> <span class="op">(</span>e<span class="op">-&gt;</span>bass_tab<span class="op">[</span>i<span class="op">]</span> <span class="op">&gt;</span> <span class="dv">50</span><span class="op">)</span> e<span class="op">-&gt;</span>bass_tab<span class="op">[</span>i<span class="op">]</span> <span class="op">-=</span> <span class="dv">12</span><span class="op">;</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> <span class="op">(</span>mean <span class="op">&lt;</span> <span class="dv">58</span><span class="op">)</span> <span class="op">{</span> <span class="op">...;</span> mean <span class="op">+=</span> <span class="dv">12</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> <span class="op">(</span>mean <span class="op">&gt;</span> <span class="dv">72</span><span class="op">)</span> <span class="op">{</span> <span class="op">...;</span> mean <span class="op">-=</span> <span class="dv">12</span><span class="op">;</span> <span class="op">}</span></span></code></pre></div>
+<p>和弦进行固定四步循环，大调为 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mn>7</mn><mo>,</mo><mn>9</mn><mo>,</mo><mn>5</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{0,7,9,5\}</annotation></semantics></math>（I–V–vi–IV 的骨架），小调为 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mn>8</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>10</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{0,8,3,10\}</annotation></semantics></math>。</p>
+<h3 id="drone主音-五度">6.4 Drone：主音 + 五度</h3>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">drone</mtext><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mspace width="0.167em"></mspace><mn>48</mn><mo>+</mo><mi>r</mi><mo>,</mo><mspace width="0.278em"></mspace><mn>48</mn><mo>+</mo><mi>r</mi><mo>+</mo><mn>7</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\text{drone} = \{\,48 + r,\; 48 + r + 7\,\}</annotation></semantics></math></p>
+<p>长音、滤波压得极暗（截止频率用 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>d</mi></msub><annotation encoding="application/x-tex">f_d</annotation></semantics></math> 而非 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>，见第八节），进入 SILENT 时才释放。</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> tonic <span class="op">=</span> <span class="dv">48</span> <span class="op">+</span> <span class="op">(((</span>c<span class="op">-&gt;</span>root <span class="op">%</span> <span class="dv">12</span><span class="op">)</span> <span class="op">+</span> <span class="dv">12</span><span class="op">)</span> <span class="op">%</span> <span class="dv">12</span><span class="op">);</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>e<span class="op">-&gt;</span>drone<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> tonic<span class="op">;</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>e<span class="op">-&gt;</span>drone<span class="op">[</span><span class="dv">1</span><span class="op">]</span> <span class="op">=</span> tonic <span class="op">+</span> <span class="dv">7</span><span class="op">;</span></span></code></pre></div>
+<hr />
+<h2 id="七织体分层能量驱动的平滑门限">七、织体分层：能量驱动的平滑门限</h2>
+<p>每一层（pad / bass / bell）的增益由一个平滑阶跃函数控制：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ℓ</mi><mtext mathvariant="normal">pad</mtext></msub><mo>=</mo><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">h</mi></mrow><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>E</mi><mo>−</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>p</mi><mtext mathvariant="normal">pad</mtext></msub><mo>−</mo><mn>0.12</mn><mo stretchy="false" form="postfix">)</mo></mrow><mn>0.18</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\ell_{\text{pad}} = \mathrm{smooth}\!\left(\frac{E - (p_{\text{pad}} - 0.12)}{0.18}\right)</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ℓ</mi><mtext mathvariant="normal">bass</mtext></msub><mo>=</mo><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">h</mi></mrow><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>E</mi><mo>−</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>p</mi><mtext mathvariant="normal">bass</mtext></msub><mo>−</mo><mn>0.12</mn><mo stretchy="false" form="postfix">)</mo></mrow><mn>0.18</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\ell_{\text{bass}} = \mathrm{smooth}\!\left(\frac{E - (p_{\text{bass}} - 0.12)}{0.18}\right)</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ℓ</mi><mtext mathvariant="normal">bell</mtext></msub><mo>=</mo><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">h</mi></mrow><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>E</mi><mo>−</mo><msub><mi>p</mi><mtext mathvariant="normal">bell</mtext></msub></mrow><mn>0.20</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\ell_{\text{bell}} = \mathrm{smooth}\!\left(\frac{E - p_{\text{bell}}}{0.20}\right)</annotation></semantics></math></p>
+<p>其中平滑阶跃为三次 Hermite：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">h</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">p</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mn>0</mn><mo>,</mo><mn>1</mn><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mn>3</mn><mo>−</mo><mn>2</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">p</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{smooth}(x) = \mathrm{clamp}(x,0,1)^2\big(3 - 2\,\mathrm{clamp}(x,0,1)\big)</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mtext mathvariant="normal">pad</mtext></msub><mo>,</mo><msub><mi>p</mi><mtext mathvariant="normal">bass</mtext></msub><mo>,</mo><msub><mi>p</mi><mtext mathvariant="normal">bell</mtext></msub></mrow><annotation encoding="application/x-tex">p_{\text{pad}}, p_{\text{bass}}, p_{\text{bell}}</annotation></semantics></math>：配置 <code>pad_layer</code> / <code>bass_layer</code> / <code>bell_layer</code>，默认 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.15</mn><mi>/</mi><mn>0.30</mn><mi>/</mi><mn>0.70</mn></mrow><annotation encoding="application/x-tex">0.15/0.30/0.70</annotation></semantics></math>。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.12</mn></mrow><annotation encoding="application/x-tex">-0.12</annotation></semantics></math> 与 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.18</mn><annotation encoding="application/x-tex">0.18</annotation></semantics></math>：让 pad 和 bass 的门限略早于配置值打开，过渡更柔和；bell 不提前，必须真的打快了才亮。</li>
+</ul>
+<p>代码：</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="kw">inline</span> <span class="dt">float</span> smooth01<span class="op">(</span><span class="dt">float</span> x<span class="op">)</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>    x <span class="op">=</span> clamp01<span class="op">(</span>x<span class="op">);</span> <span class="cf">return</span> x <span class="op">*</span> x <span class="op">*</span> <span class="op">(</span><span class="fl">3.0</span><span class="bu">f</span> <span class="op">-</span> <span class="fl">2.0</span><span class="bu">f</span> <span class="op">*</span> x<span class="op">);</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> lpad  <span class="op">=</span> smooth01<span class="op">((</span>E <span class="op">-</span> <span class="op">(</span>c<span class="op">-&gt;</span>pad_layer  <span class="op">-</span> <span class="fl">0.12</span><span class="bu">f</span><span class="op">))</span> <span class="op">/</span> <span class="fl">0.18</span><span class="bu">f</span><span class="op">);</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> lbass <span class="op">=</span> smooth01<span class="op">((</span>E <span class="op">-</span> <span class="op">(</span>c<span class="op">-&gt;</span>bass_layer <span class="op">-</span> <span class="fl">0.12</span><span class="bu">f</span><span class="op">))</span> <span class="op">/</span> <span class="fl">0.18</span><span class="bu">f</span><span class="op">);</span></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> lbell <span class="op">=</span> smooth01<span class="op">((</span>E <span class="op">-</span>  c<span class="op">-&gt;</span>bell_layer<span class="op">)</span>          <span class="op">/</span> <span class="fl">0.20</span><span class="bu">f</span><span class="op">);</span></span></code></pre></div>
+<p>各层最终增益：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mtext mathvariant="normal">drone</mtext></msub><mo>=</mo><mn>0.30</mn><mspace width="0.167em"></mspace><mi>A</mi><mspace width="0.167em"></mspace><mi>F</mi><mo>,</mo><mspace width="1.0em"></mspace><msub><mi>g</mi><mtext mathvariant="normal">pad</mtext></msub><mo>=</mo><mn>0.55</mn><mspace width="0.167em"></mspace><mi>A</mi><mspace width="0.167em"></mspace><mi>F</mi><mspace width="0.167em"></mspace><msub><mi>ℓ</mi><mtext mathvariant="normal">pad</mtext></msub><mo>,</mo><mspace width="1.0em"></mspace><msub><mi>g</mi><mtext mathvariant="normal">bass</mtext></msub><mo>=</mo><mn>0.50</mn><mspace width="0.167em"></mspace><mi>A</mi><mspace width="0.167em"></mspace><mi>F</mi><mspace width="0.167em"></mspace><msub><mi>ℓ</mi><mtext mathvariant="normal">bass</mtext></msub><mo>,</mo><mspace width="1.0em"></mspace><msub><mi>g</mi><mtext mathvariant="normal">bell</mtext></msub><mo>=</mo><mn>0.45</mn><mspace width="0.167em"></mspace><mi>A</mi><mspace width="0.167em"></mspace><mi>F</mi><mspace width="0.167em"></mspace><msub><mi>ℓ</mi><mtext mathvariant="normal">bell</mtext></msub></mrow><annotation encoding="application/x-tex">g_{\text{drone}} = 0.30\,A\,F,\quad
+g_{\text{pad}} = 0.55\,A\,F\,\ell_{\text{pad}},\quad
+g_{\text{bass}} = 0.50\,A\,F\,\ell_{\text{bass}},\quad
+g_{\text{bell}} = 0.45\,A\,F\,\ell_{\text{bell}}</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><mo stretchy="false" form="prefix">[</mo><mtext mathvariant="normal">state</mtext><mo>≠</mo><mtext mathvariant="normal">SILENT</mtext><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">A = [\text{state} \ne \text{SILENT}]</annotation></semantics></math>：活跃指示。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>：渐弱包络。</li>
+</ul>
+<p>代码：</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>e<span class="op">-&gt;</span>synth<span class="op">-&gt;</span>lgain<span class="op">[</span>TP_L_DRONE<span class="op">]</span> <span class="op">=</span> act <span class="op">*</span> fade <span class="op">*</span> <span class="fl">0.30</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>e<span class="op">-&gt;</span>synth<span class="op">-&gt;</span>lgain<span class="op">[</span>TP_L_PAD<span class="op">]</span>   <span class="op">=</span> act <span class="op">*</span> fade <span class="op">*</span> lpad  <span class="op">*</span> <span class="fl">0.55</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>e<span class="op">-&gt;</span>synth<span class="op">-&gt;</span>lgain<span class="op">[</span>TP_L_BASS<span class="op">]</span>  <span class="op">=</span> act <span class="op">*</span> fade <span class="op">*</span> lbass <span class="op">*</span> <span class="fl">0.50</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>e<span class="op">-&gt;</span>synth<span class="op">-&gt;</span>lgain<span class="op">[</span>TP_L_BELL<span class="op">]</span>  <span class="op">=</span> act <span class="op">*</span> fade <span class="op">*</span> lbell <span class="op">*</span> <span class="fl">0.45</span><span class="bu">f</span><span class="op">;</span></span></code></pre></div>
+<p><strong>星光（bell）的触发</strong>是一个独立的小循环，密度也随能量变化：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>←</mo><mi>a</mi><mo>+</mo><mi mathvariant="normal">Δ</mi><mi>t</mi><mo>⋅</mo><mi>D</mi><mo>⋅</mo><mfrac><mrow><mi>E</mi><mo>−</mo><msub><mi>p</mi><mtext mathvariant="normal">bell</mtext></msub></mrow><mrow><mn>1</mn><mo>−</mo><msub><mi>p</mi><mtext mathvariant="normal">bell</mtext></msub></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mrow><mtext mathvariant="normal">when </mtext><mspace width="0.333em"></mspace></mrow><mi>a</mi><mo>≥</mo><mn>1</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> trigger once，</mtext></mrow><mi>a</mi><mo>←</mo><mi>a</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">a \leftarrow a + \Delta t \cdot D \cdot \frac{E - p_{\text{bell}}}{1 - p_{\text{bell}}},\qquad
+\text{when } a \ge 1 \text{ trigger once，} a \leftarrow a - 1</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>：配置 <code>bell_density</code>，默认 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>2.0</mn><annotation encoding="application/x-tex">2.0</annotation></semantics></math> 次/秒（满能量时）。</li>
+<li>音高取当前 pad 四声部之一，再抬 1～2 个八度，超过 MIDI 100 则降八度。</li>
+</ul>
+<div class="sourceCode" id="cb21"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>e<span class="op">-&gt;</span>e <span class="op">&gt;</span> c<span class="op">-&gt;</span>bell_layer<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>    <span class="dt">float</span> lvl <span class="op">=</span> <span class="op">(</span>e<span class="op">-&gt;</span>e <span class="op">-</span> c<span class="op">-&gt;</span>bell_layer<span class="op">)</span> <span class="op">/</span> <span class="op">(</span><span class="fl">1.0</span><span class="bu">f</span> <span class="op">-</span> c<span class="op">-&gt;</span>bell_layer<span class="op">);</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>    e<span class="op">-&gt;</span>bell_acc <span class="op">+=</span> dt <span class="op">*</span> c<span class="op">-&gt;</span>bell_density <span class="op">*</span> lvl<span class="op">;</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">while</span> <span class="op">(</span>e<span class="op">-&gt;</span>bell_acc <span class="op">&gt;=</span> <span class="fl">1.0</span><span class="bu">f</span><span class="op">)</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">{</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>        e<span class="op">-&gt;</span>bell_acc <span class="op">-=</span> <span class="fl">1.0</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>        trigger_bell<span class="op">(</span>e<span class="op">);</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>    e<span class="op">-&gt;</span>bell_acc <span class="op">=</span> <span class="fl">0.0</span><span class="bu">f</span><span class="op">;</span></span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<hr />
+<h2 id="八音色亮度能量映射到截止频率">八、音色亮度：能量映射到截止频率</h2>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mn>200</mn><mo>⋅</mo><msup><mn>2</mn><mrow><mn>4.3</mn><mi>E</mi></mrow></msup><mspace width="0.222em"></mspace><mtext mathvariant="normal">Hz</mtext></mrow><annotation encoding="application/x-tex">f_c = 200 \cdot 2^{4.3E}\ \text{Hz}</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">E=0</annotation></semantics></math> 时 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mn>200</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">Hz</mtext></mrow><annotation encoding="application/x-tex">f_c = 200\,\text{Hz}</annotation></semantics></math>（极暗）；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">E=1</annotation></semantics></math> 时 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mo>≈</mo><mn>3900</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">Hz</mtext></mrow><annotation encoding="application/x-tex">f_c \approx 3900\,\text{Hz}</annotation></semantics></math>。</li>
+<li>指数映射保证低能量区间的感知变化更细腻。</li>
+</ul>
+<p>代码：</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> cutoff <span class="op">=</span> <span class="fl">200.0</span><span class="bu">f</span> <span class="op">*</span> powf<span class="op">(</span><span class="fl">2.0</span><span class="bu">f</span><span class="op">,</span> <span class="fl">4.3</span><span class="bu">f</span> <span class="op">*</span> E<span class="op">);</span> <span class="co">/* 200Hz -&gt; ~3.9kHz */</span></span></code></pre></div>
+<p>该截止频率进入 synth 的 SVF 滤波器系数（主层与 drone 用不同系数，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>d</mi></msub><annotation encoding="application/x-tex">f_d</annotation></semantics></math> 对应 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.35</mn><msub><mi>f</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">0.35 f_c</annotation></semantics></math>）：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>2</mn><mrow><mi mathvariant="normal">sin</mi><mo>&#8289;</mo></mrow><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>π</mi><mfrac><msub><mi>f</mi><mi>c</mi></msub><msub><mi>f</mi><mi>s</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>f</mi><mi>d</mi></msub><mo>=</mo><mn>2</mn><mrow><mi mathvariant="normal">sin</mi><mo>&#8289;</mo></mrow><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>π</mi><mfrac><mrow><mn>0.35</mn><msub><mi>f</mi><mi>c</mi></msub></mrow><msub><mi>f</mi><mi>s</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f = 2\sin\!\left(\pi \frac{f_c}{f_s}\right),\qquad
+f_d = 2\sin\!\left(\pi \frac{0.35 f_c}{f_s}\right)</annotation></semantics></math></p>
+<p>代码在 <code>tp_synth_render</code>：</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> f  <span class="op">=</span> <span class="fl">2.0</span><span class="bu">f</span> <span class="op">*</span> sinf<span class="op">(</span>M_PI <span class="op">*</span> s<span class="op">-&gt;</span>fc_hz <span class="op">/</span> <span class="op">(</span><span class="dt">float</span><span class="op">)</span>s<span class="op">-&gt;</span>sr<span class="op">);</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> fd <span class="op">=</span> <span class="fl">2.0</span><span class="bu">f</span> <span class="op">*</span> sinf<span class="op">(</span>M_PI <span class="op">*</span> <span class="op">(</span>s<span class="op">-&gt;</span>fc_hz <span class="op">*</span> <span class="fl">0.35</span><span class="bu">f</span><span class="op">)</span> <span class="op">/</span> <span class="op">(</span><span class="dt">float</span><span class="op">)</span>s<span class="op">-&gt;</span>sr<span class="op">);</span></span></code></pre></div>
+<p>SVF 差分方程为：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>h</mi><mi>p</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mi>x</mi><mo>−</mo><mi>l</mi><mi>p</mi><mo>−</mo><mstyle displaystyle="false"><mfrac><mn>1</mn><mi>Q</mi></mfrac></mstyle><mspace width="0.167em"></mspace><mi>b</mi><mi>p</mi></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>b</mi><mi>p</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>←</mo><mi>b</mi><mi>p</mi><mo>+</mo><mi>f</mi><mo>⋅</mo><mi>h</mi><mi>p</mi></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>l</mi><mi>p</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>←</mo><mi>l</mi><mi>p</mi><mo>+</mo><mi>f</mi><mo>⋅</mo><mi>b</mi><mi>p</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+hp &amp;= x - lp - \tfrac{1}{Q}\,bp\\
+bp &amp;\leftarrow bp + f\cdot hp\\
+lp &amp;\leftarrow lp + f\cdot bp
+\end{aligned}</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>：输入信号（3 锯齿 + sub 正弦）。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mi>p</mi><mo>,</mo><mi>b</mi><mi>p</mi></mrow><annotation encoding="application/x-tex">lp, bp</annotation></semantics></math>：低通/带通状态。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mn>1</mn><mi>/</mi><msqrt><mn>2</mn></msqrt><mo>≈</mo><mn>0.707</mn></mrow><annotation encoding="application/x-tex">Q = 1/\sqrt{2} \approx 0.707</annotation></semantics></math>。</li>
+</ul>
+<p>代码：</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> hp <span class="op">=</span> sig <span class="op">-</span> v<span class="op">-&gt;</span>lp <span class="op">-</span> QRECIP <span class="op">*</span> v<span class="op">-&gt;</span>bp<span class="op">;</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>v<span class="op">-&gt;</span>bp <span class="op">+=</span> ff <span class="op">*</span> hp<span class="op">;</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>v<span class="op">-&gt;</span>lp <span class="op">+=</span> ff <span class="op">*</span> v<span class="op">-&gt;</span>bp<span class="op">;</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>out <span class="op">=</span> v<span class="op">-&gt;</span>lp<span class="op">;</span></span></code></pre></div>
+<p>三个锯齿的失谐量在 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>±</mi><mn>8</mn></mrow><annotation encoding="application/x-tex">\pm 8</annotation></semantics></math> 音分内随机，LFO 再叠一层 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>±</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">\pm 3</annotation></semantics></math> 音分：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mtext mathvariant="normal">ratio</mtext><mi>k</mi></msub><mo>=</mo><mn>1</mn><mo>+</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>δ</mi><mi>k</mi></msub><mo>+</mo><mn>3</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">f</mi><mi mathvariant="normal">o</mi></mrow><mo stretchy="false" form="postfix">)</mo><mo>×</mo><mn>5.776</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>4</mn></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>δ</mi><mi>k</mi></msub><mo>∼</mo><mi>U</mi><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mn>8</mn><mo>,</mo><mn>8</mn><mo stretchy="false" form="postfix">)</mo><mspace width="0.222em"></mspace><mtext mathvariant="normal">音分</mtext></mrow><annotation encoding="application/x-tex">\text{ratio}_k = 1 + (\delta_k + 3\,\mathrm{lfo}) \times 5.776\times10^{-4},\qquad
+\delta_k \sim U(-8, 8)\ \text{音分}</annotation></semantics></math></p>
+<p>其中 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5.776</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>4</mn></mrow></msup><mo>≈</mo><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mn>2</mn><mi>/</mi><mn>1200</mn></mrow><annotation encoding="application/x-tex">5.776\times10^{-4} \approx \ln 2 / 1200</annotation></semantics></math>，是“音分 → 频率比”的小角近似。</p>
+<hr />
+<h2 id="九空间能量反向控制湿度">九、空间：能量反向控制湿度</h2>
+<p>混响与延迟的湿度随能量<strong>反向</strong>变化——能量越低越潮湿，营造“沉入水中”的感觉：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mi>r</mi></msub><mo>=</mo><msub><mi>w</mi><mrow><mi>r</mi><mn>0</mn></mrow></msub><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mn>0.5</mn><mi>E</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>w</mi><mi>d</mi></msub><mo>=</mo><msub><mi>w</mi><mrow><mi>d</mi><mn>0</mn></mrow></msub><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mn>0.4</mn><mi>E</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">w_r = w_{r0}\,(1 - 0.5E),\qquad
+w_d = w_{d0}\,(1 - 0.4E)</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mrow><mi>r</mi><mn>0</mn></mrow></msub><annotation encoding="application/x-tex">w_{r0}</annotation></semantics></math>：配置 <code>reverb_wet</code>，默认 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.55</mn><annotation encoding="application/x-tex">0.55</annotation></semantics></math>。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mrow><mi>d</mi><mn>0</mn></mrow></msub><annotation encoding="application/x-tex">w_{d0}</annotation></semantics></math>：配置 <code>delay_wet</code>，默认 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.28</mn><annotation encoding="application/x-tex">0.28</annotation></semantics></math>。</li>
+</ul>
+<p>代码：</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> wet    <span class="op">=</span> c<span class="op">-&gt;</span>reverb_wet <span class="op">*</span> <span class="op">(</span><span class="fl">1.0</span><span class="bu">f</span> <span class="op">-</span> <span class="fl">0.5</span><span class="bu">f</span> <span class="op">*</span> E<span class="op">);</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> dwet   <span class="op">=</span> c<span class="op">-&gt;</span>delay_wet  <span class="op">*</span> <span class="op">(</span><span class="fl">1.0</span><span class="bu">f</span> <span class="op">-</span> <span class="fl">0.4</span><span class="bu">f</span> <span class="op">*</span> E<span class="op">);</span></span></code></pre></div>
+<p>Freeverb 的梳状滤波器反馈系数：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mi>b</mi><mo>=</mo><mn>0.7</mn><mo>+</mo><mn>0.28</mn><mspace width="0.167em"></mspace><mi>R</mi><mo>,</mo><mspace width="2.0em"></mspace><mi>R</mi><mo>=</mo><mn>0.82</mn></mrow><annotation encoding="application/x-tex">fb = 0.7 + 0.28\,R,\qquad R = 0.82</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>：房间大小 <code>roomsize</code>。</li>
+</ul>
+<p>代码：</p>
+<div class="sourceCode" id="cb26"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="dt">const</span> <span class="dt">float</span> fb  <span class="op">=</span> <span class="fl">0.7</span><span class="bu">f</span> <span class="op">+</span> <span class="fl">0.28</span><span class="bu">f</span> <span class="op">*</span> s<span class="op">-&gt;</span>roomsize<span class="op">;</span></span></code></pre></div>
+<p>梳状滤波器内部带一阶阻尼：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>=</mo><mtext mathvariant="normal">buf</mtext><mo stretchy="false" form="prefix">[</mo><mi>i</mi><mo stretchy="false" form="postfix">]</mo><mo>,</mo><mspace width="1.0em"></mspace><mtext mathvariant="normal">store</mtext><mo>←</mo><mi>y</mi><mspace width="0.167em"></mspace><msub><mi>d</mi><mn>2</mn></msub><mo>+</mo><mtext mathvariant="normal">store</mtext><mspace width="0.167em"></mspace><msub><mi>d</mi><mn>1</mn></msub><mo>,</mo><mspace width="1.0em"></mspace><mtext mathvariant="normal">buf</mtext><mo stretchy="false" form="prefix">[</mo><mi>i</mi><mo stretchy="false" form="postfix">]</mo><mo>←</mo><mi>x</mi><mo>+</mo><mtext mathvariant="normal">store</mtext><mo>⋅</mo><mi>f</mi><mi>b</mi></mrow><annotation encoding="application/x-tex">y = \text{buf}[i],\quad
+\text{store} \leftarrow y\,d_2 + \text{store}\,d_1,\quad
+\text{buf}[i] \leftarrow x + \text{store}\cdot fb</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mn>1</mn></msub><mo>=</mo><mn>0.55</mn></mrow><annotation encoding="application/x-tex">d_1 = 0.55</annotation></semantics></math>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mn>2</mn></msub><mo>=</mo><mn>1</mn><mo>−</mo><msub><mi>d</mi><mn>1</mn></msub><mo>=</mo><mn>0.45</mn></mrow><annotation encoding="application/x-tex">d_2 = 1 - d_1 = 0.45</annotation></semantics></math>。</li>
+<li>固定增益 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo>=</mo><mn>0.015</mn></mrow><annotation encoding="application/x-tex">g = 0.015</annotation></semantics></math>。</li>
+</ul>
+<p>代码：</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">float</span> comb_proc<span class="op">(</span>tp_comb <span class="op">*</span>c<span class="op">,</span> <span class="dt">float</span> in<span class="op">,</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>                      <span class="dt">float</span> fb<span class="op">,</span> <span class="dt">float</span> d1<span class="op">,</span> <span class="dt">float</span> d2<span class="op">)</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">float</span> out <span class="op">=</span> c<span class="op">-&gt;</span>buf<span class="op">[</span>c<span class="op">-&gt;</span>idx<span class="op">];</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>    c<span class="op">-&gt;</span>store <span class="op">=</span> out <span class="op">*</span> d2 <span class="op">+</span> c<span class="op">-&gt;</span>store <span class="op">*</span> d1<span class="op">;</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>    c<span class="op">-&gt;</span>buf<span class="op">[</span>c<span class="op">-&gt;</span>idx<span class="op">]</span> <span class="op">=</span> in <span class="op">+</span> c<span class="op">-&gt;</span>store <span class="op">*</span> fb<span class="op">;</span></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(++</span>c<span class="op">-&gt;</span>idx <span class="op">&gt;=</span> c<span class="op">-&gt;</span>size<span class="op">)</span> c<span class="op">-&gt;</span>idx <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> out<span class="op">;</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>8 个梳状 + 4 个全通，左右声道延迟长度错开 <code>STEREO_SPREAD = 23</code> 采样：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>=</mo><mi>−</mi><mi>x</mi><mo>+</mo><mtext mathvariant="normal">buf</mtext><mo stretchy="false" form="prefix">[</mo><mi>i</mi><mo stretchy="false" form="postfix">]</mo><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">buf</mtext><mo stretchy="false" form="prefix">[</mo><mi>i</mi><mo stretchy="false" form="postfix">]</mo><mo>←</mo><mi>x</mi><mo>+</mo><mn>0.5</mn><mspace width="0.167em"></mspace><mtext mathvariant="normal">buf</mtext><mo stretchy="false" form="prefix">[</mo><mi>i</mi><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">y = -x + \text{buf}[i],\qquad
+\text{buf}[i] \leftarrow x + 0.5\,\text{buf}[i]</annotation></semantics></math></p>
+<p>延迟线是<strong>反馈环内低通</strong>，越反馈越暗：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo stretchy="false" form="prefix">[</mo><mi>n</mi><mo stretchy="false" form="postfix">]</mo><mo>=</mo><mi>x</mi><mo stretchy="false" form="prefix">[</mo><mi>n</mi><mo stretchy="false" form="postfix">]</mo><mo>+</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">lpf</mtext><mo>*</mo><mi>d</mi><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mo stretchy="false" form="prefix">[</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">]</mo><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">lpf</mtext><mo>←</mo><mtext mathvariant="normal">lpf</mtext><mo>+</mo><mn>0.40</mn><mrow><mo stretchy="true" form="prefix">(</mo><mn>0.36</mn><mspace width="0.167em"></mspace><msub><mi>d</mi><mtext mathvariant="normal">out</mtext></msub><mo>−</mo><mtext mathvariant="normal">lpf</mtext><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">d[n] = x[n] + \big(\text{lpf} * d\big)[n-1],\qquad
+\text{lpf} \leftarrow \text{lpf} + 0.40\left(0.36\,d_{\text{out}} - \text{lpf}\right)</annotation></semantics></math></p>
+<ul>
+<li>延迟长度 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.6</mn><msub><mi>f</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">1.6 f_s</annotation></semantics></math>（主抽头），右声道再取 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.037</mn><msub><mi>f</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">0.037 f_s</annotation></semantics></math> 的短抽头做去相关。</li>
+</ul>
+<div class="sourceCode" id="cb28"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>s<span class="op">-&gt;</span>dl<span class="op">[</span>s<span class="op">-&gt;</span>dl_idx<span class="op">]</span> <span class="op">=</span> mono <span class="op">+</span> s<span class="op">-&gt;</span>dl_lp<span class="op">;</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>s<span class="op">-&gt;</span>dl_lp <span class="op">+=</span> <span class="fl">0.40</span><span class="bu">f</span> <span class="op">*</span> <span class="op">(</span>dlout <span class="op">*</span> <span class="fl">0.36</span><span class="bu">f</span> <span class="op">-</span> s<span class="op">-&gt;</span>dl_lp<span class="op">);</span></span></code></pre></div>
+<p>最终输出：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>L</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">p</mi></mrow><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">(</mo><munder><munder><mrow><mi>x</mi><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mn>0.35</mn><msub><mi>w</mi><mi>r</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">干声</mtext></munder><mo>+</mo><msub><mi>r</mi><mi>L</mi></msub><mspace width="0.167em"></mspace><msub><mi>w</mi><mi>r</mi></msub><mspace width="0.167em"></mspace><mn>6</mn><mo>+</mo><msub><mi>d</mi><mi>L</mi></msub><mspace width="0.167em"></mspace><msub><mi>w</mi><mi>d</mi></msub><mo minsize="180%" maxsize="180%" stretchy="true" form="postfix">)</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>R</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">p</mi></mrow><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">(</mo><mi>x</mi><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mn>0.35</mn><msub><mi>w</mi><mi>r</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><msub><mi>r</mi><mi>R</mi></msub><mspace width="0.167em"></mspace><msub><mi>w</mi><mi>r</mi></msub><mspace width="0.167em"></mspace><mn>6</mn><mo>+</mo><msub><mi>d</mi><mi>R</mi></msub><mspace width="0.167em"></mspace><msub><mi>w</mi><mi>d</mi></msub><mo minsize="180%" maxsize="180%" stretchy="true" form="postfix">)</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+L &amp;= \mathrm{clip}\Big(\underbrace{x\,(1 - 0.35 w_r)}_{\text{干声}} + r_L\,w_r\,6 + d_L\,w_d\Big)\\[4pt]
+R &amp;= \mathrm{clip}\Big(x\,(1 - 0.35 w_r) + r_R\,w_r\,6 + d_R\,w_d\Big)
+\end{aligned}</annotation></semantics></math></p>
+<p>最后过一层软削波，阈值 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.7</mn><annotation encoding="application/x-tex">0.7</annotation></semantics></math> 以上用 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="normal">tanh</mi><annotation encoding="application/x-tex">\tanh</annotation></semantics></math> 过渡：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">p</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>0.7</mn><mo>+</mo><mn>0.3</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">tanh</mi><mo>&#8289;</mo></mrow><mspace width="-0.167em"></mspace><mstyle displaystyle="true"><mfrac><mrow><mi>x</mi><mo>−</mo><mn>0.7</mn></mrow><mn>0.3</mn></mfrac></mstyle><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>x</mi><mo>&gt;</mo><mn>0.7</mn></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mi>−</mi><mn>0.7</mn><mo>−</mo><mn>0.3</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">tanh</mi><mo>&#8289;</mo></mrow><mspace width="-0.167em"></mspace><mstyle displaystyle="true"><mfrac><mrow><mi>−</mi><mi>x</mi><mo>−</mo><mn>0.7</mn></mrow><mn>0.3</mn></mfrac></mstyle><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>x</mi><mo>&lt;</mo><mi>−</mi><mn>0.7</mn></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mi>x</mi><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">otherwise</mtext></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">\mathrm{clip}(x) =
+\begin{cases}
+0.7 + 0.3\,\tanh\!\dfrac{x-0.7}{0.3}, &amp; x &gt; 0.7\\[6pt]
+-0.7 - 0.3\,\tanh\!\dfrac{-x-0.7}{0.3}, &amp; x &lt; -0.7\\[6pt]
+x, &amp; \text{otherwise}
+\end{cases}</annotation></semantics></math></p>
+<hr />
+<h2 id="十包络与声部合成器层">十、包络与声部：合成器层</h2>
+<p>每个声部的包络是线性 attack（在 synth 内换成 smoothstep）、hold、线性 release：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">env</mtext><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mi>s</mi><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mstyle displaystyle="true"><mfrac><mi>t</mi><msub><mi>t</mi><mi>a</mi></msub></mfrac></mstyle><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>t</mi><mo>&lt;</mo><msub><mi>t</mi><mi>a</mi></msub></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>1</mn><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>t</mi><mi>a</mi></msub><mo>≤</mo><mi>t</mi><mo>&lt;</mo><msub><mi>t</mi><mi>a</mi></msub><mo>+</mo><msub><mi>T</mi><mtext mathvariant="normal">hold</mtext></msub></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>1</mn><mo>−</mo><mstyle displaystyle="true"><mfrac><mrow><mi>t</mi><mo>−</mo><msub><mi>t</mi><mi>a</mi></msub><mo>−</mo><msub><mi>T</mi><mtext mathvariant="normal">hold</mtext></msub></mrow><msub><mi>t</mi><mi>r</mi></msub></mfrac></mstyle><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>t</mi><mi>a</mi></msub><mo>+</mo><msub><mi>T</mi><mtext mathvariant="normal">hold</mtext></msub><mo>≤</mo><mi>t</mi><mo>&lt;</mo><msub><mi>t</mi><mi>a</mi></msub><mo>+</mo><msub><mi>T</mi><mtext mathvariant="normal">hold</mtext></msub><mo>+</mo><msub><mi>t</mi><mi>r</mi></msub></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>0</mn><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">then (voice releases)</mtext></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">\text{env}(t) =
+\begin{cases}
+s\!\left(\dfrac{t}{t_a}\right), &amp; t &lt; t_a\\
+1, &amp; t_a \le t &lt; t_a + T_{\text{hold}}\\[4pt]
+1 - \dfrac{t - t_a - T_{\text{hold}}}{t_r}, &amp; t_a + T_{\text{hold}} \le t &lt; t_a + T_{\text{hold}} + t_r\\[6pt]
+0, &amp; \text{then (voice releases)}
+\end{cases}</annotation></semantics></math></p>
+<p>其中 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo stretchy="false" form="prefix">(</mo><mi>u</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mi>u</mi><mn>2</mn></msup><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mo>−</mo><mn>2</mn><mi>u</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">s(u) = u^2(3-2u)</annotation></semantics></math>。</p>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>a</mi></msub><annotation encoding="application/x-tex">t_a</annotation></semantics></math></th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>r</mi></msub><annotation encoding="application/x-tex">t_r</annotation></semantics></math></th>
+<th>波形</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DRONE</td>
+<td>2.5 s</td>
+<td>3.0 s</td>
+<td>3 锯齿 + sub，极暗</td>
+</tr>
+<tr>
+<td>PAD</td>
+<td>1.20 s</td>
+<td>2.20 s</td>
+<td>3 锯齿 + sub</td>
+</tr>
+<tr>
+<td>BASS</td>
+<td>0.90 s</td>
+<td>1.60 s</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>BELL</td>
+<td>0.004 s</td>
+<td>2.60 s</td>
+<td>FM</td>
+</tr>
+</tbody>
+</table>
+<p>BELL 是 FM 星光，调制比 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>:</mo><mn>3.5</mn></mrow><annotation encoding="application/x-tex">1:3.5</annotation></semantics></math>，调制指数快速衰减：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mi mathvariant="normal">sin</mi><mo>&#8289;</mo></mrow><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">(</mo><mn>2</mn><mi>π</mi><msub><mi>f</mi><mi>c</mi></msub><mi>t</mi><mo>+</mo><mi>I</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">sin</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo>⋅</mo><mn>3.5</mn><msub><mi>f</mi><mi>c</mi></msub><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo minsize="180%" maxsize="180%" stretchy="true" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><mi>I</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>4</mn><mspace width="0.167em"></mspace><msup><mi>e</mi><mrow><mi>−</mi><mi>t</mi><mi>/</mi><mn>0.28</mn></mrow></msup></mrow><annotation encoding="application/x-tex">y(t) = \sin\Big(2\pi f_c t + I(t)\,\sin(2\pi \cdot 3.5 f_c t)\Big),\qquad
+I(t) = 4\,e^{-t/0.28}</annotation></semantics></math></p>
+<div class="sourceCode" id="cb29"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="dt">float</span> idx <span class="op">=</span> <span class="fl">4.0</span><span class="bu">f</span> <span class="op">*</span> expf<span class="op">(-(</span><span class="dt">float</span><span class="op">)</span>v<span class="op">-&gt;</span>t <span class="op">/</span> <span class="fl">0.28</span><span class="bu">f</span><span class="op">);</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>out <span class="op">=</span> sinf<span class="op">(</span><span class="fl">2.0</span><span class="bu">f</span> <span class="op">*</span> M_PI <span class="op">*</span> v<span class="op">-&gt;</span>car_ph <span class="op">+</span> idx <span class="op">*</span> </span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>          sinf<span class="op">(</span><span class="fl">2.0</span><span class="bu">f</span> <span class="op">*</span> M_PI <span class="op">*</span> v<span class="op">-&gt;</span>mod_ph<span class="op">));</span></span></code></pre></div>
+<p>所有层的 LFO 独立于音高：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">lfo</mtext><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mi mathvariant="normal">sin</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>ρ</mi><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>⋅</mo><mi>μ</mi><mo>,</mo><mspace width="2.0em"></mspace><mi>ρ</mi><mo>∼</mo><mi>U</mi><mo stretchy="false" form="prefix">(</mo><mn>0.05</mn><mo>,</mo><mn>0.22</mn><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mtext mathvariant="normal">Hz</mtext><mo>,</mo><mspace width="1.0em"></mspace><mi>μ</mi><mo>∼</mo><mi>U</mi><mo stretchy="false" form="prefix">(</mo><mn>0.15</mn><mo>,</mo><mn>0.30</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\text{lfo}(t) = \sin(2\pi \rho t)\cdot \mu,\qquad
+\rho \sim U(0.05, 0.22)\,\text{Hz},\quad \mu \sim U(0.15, 0.30)</annotation></semantics></math></p>
+<p>增益上再叠 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>±</mi><mn>30</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">\pm 30\%</annotation></semantics></math> 的缓慢起伏，避免“电子琴感”。</p>
+<hr />
+<h2 id="十一模型完整形态">十一、模型完整形态</h2>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><menclose notation="box"><mrow><mspace width="0.222em"></mspace><mi mathvariant="normal">Δ</mi><mi>n</mi><mspace width="0.222em"></mspace></mrow></menclose><munderover><mo>→</mo><mtext mathvariant="normal">1.1</mtext><mrow><mspace width="0.278em"></mspace><mrow><mi mathvariant="normal">min</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mi>⋅</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.278em"></mspace></mrow></munderover><msub><mi>E</mi><mtext mathvariant="normal">raw</mtext></msub><munderover><mo>→</mo><mtext mathvariant="normal">1.3</mtext><mrow><mspace width="0.278em"></mspace><mo>−</mo><mfrac><mi>k</mi><msub><mi>τ</mi><mi>r</mi></msub></mfrac><mspace width="0.278em"></mspace></mrow></munderover><mi>E</mi><munderover><mo>→</mo><mtext mathvariant="normal">1.2</mtext><mrow><mspace width="0.278em"></mspace><msub><mi>τ</mi><mi>a</mi></msub><mspace width="0.278em"></mspace></mrow></munderover><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">织体：</mtext><msub><mi>ℓ</mi><mtext mathvariant="normal">pad</mtext></msub><mo>,</mo><msub><mi>ℓ</mi><mtext mathvariant="normal">bass</mtext></msub><mo>,</mo><msub><mi>ℓ</mi><mtext mathvariant="normal">bell</mtext></msub></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">(七)</mtext></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">亮度：</mtext><msub><mi>f</mi><mi>c</mi></msub><mo>=</mo><mn>200</mn><mo>⋅</mo><msup><mn>2</mn><mrow><mn>4.3</mn><mi>E</mi></mrow></msup></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">(八)</mtext></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">空间：</mtext><msub><mi>w</mi><mi>r</mi></msub><mo>,</mo><msub><mi>w</mi><mi>d</mi></msub><mo>∝</mo><mn>1</mn><mo>−</mo><mi>c</mi><mi>E</mi></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">(九)</mtext></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">和声密度：</mtext><msub><mi>T</mi><mtext mathvariant="normal">chord</mtext></msub></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">(六)</mtext></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">\boxed{\ \Delta n\ } \xrightarrow[\text{1.1}]{\;\min(1,\cdot)\;}
+E_{\text{raw}} \xrightarrow[\text{1.3}]{\;-\frac{k}{\tau_r}\;}
+E \xrightarrow[\text{1.2}]{\;\tau_a\;}
+\begin{cases}
+\text{织体：}\ell_{\text{pad}},\ell_{\text{bass}},\ell_{\text{bell}} &amp; \text{(七)}\\
+\text{亮度：}f_c = 200\cdot 2^{4.3E} &amp; \text{(八)}\\
+\text{空间：}w_r,w_d \propto 1 - cE &amp; \text{(九)}\\
+\text{和声密度：}T_{\text{chord}} &amp; \text{(六)}
+\end{cases}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">Δ</mi><mtext mathvariant="normal">idle</mtext></msub><munderover><mo>→</mo><mtext mathvariant="normal">二</mtext><mrow><msub><mi>θ</mi><mi>b</mi></msub><mo>,</mo><msub><mi>θ</mi><mi>f</mi></msub></mrow></munderover><mspace width="0.222em"></mspace><mtext mathvariant="normal">state</mtext><munderover><mo>→</mo><mtext mathvariant="normal">四</mtext><mrow><mspace width="0.278em"></mspace><mi>F</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.278em"></mspace></mrow></munderover><mspace width="0.222em"></mspace><msub><mi>G</mi><mtext mathvariant="normal">master</mtext></msub></mrow><annotation encoding="application/x-tex">\Delta_{\text{idle}} \xrightarrow[\text{二}]{\theta_b,\theta_f}\ \text{state}
+\xrightarrow[\text{四}]{\;F(t)\;}\ G_{\text{master}}</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mi>b</mi></msub><mo>,</mo><msub><mi>θ</mi><mi>f</mi></msub></mrow><annotation encoding="application/x-tex">\theta_b, \theta_f</annotation></semantics></math> 本身从 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="normal">Δ</mi><mtext mathvariant="normal">idle</mtext></msub><annotation encoding="application/x-tex">\Delta_{\text{idle}}</annotation></semantics></math> 的隆起部分学来的（第三节）——这是一个<strong>闭环</strong>：打字节奏决定阈值，阈值又决定音乐怎么回应停顿。</p>
+<hr />
+<h2 id="十二与实现的差异备忘">十二、与实现的差异备忘</h2>
+<p>虽然开玩笑，但模型确实是为可读性做的抽象，下面几处和 <code>engine.c</code> / <code>synth.c</code> 并非逐字等价，读代码时留意（特别是想自己复现的话）：</p>
+<ol type="1">
+<li><strong>衰减倍率</strong>：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math> 的实现是“默认 1.0，只对 BREATHING / FADING 覆盖”，不是三路查表（1.3）。</li>
+<li><strong>渐弱可中断</strong>：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">F(t)</annotation></semantics></math> 只描述了无新击键的分支；击键会把 <code>fade_begin</code> 清成 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math>（二、四）。</li>
+<li><strong>冷启动</strong>：第一个和弦立即响起，<code>chord_t</code> 被预置为 <code>chord_dur</code>（6.1）；阈值也要攒够 5 个样本才开始自适应（3.3）。</li>
+<li><strong>环长</strong>：环形缓冲 64 槽，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>≤</mo><mn>64</mn></mrow><annotation encoding="application/x-tex">N \le 64</annotation></semantics></math>，不是 63（3.1 / 3.2）。</li>
+<li><strong>步长上界</strong>：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math> 的 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">min</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>⋅</mi><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\min(\cdot,1)</annotation></semantics></math> 是代码里的显式钳制，缺了会在 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>4</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">N=4,5</annotation></semantics></math> 时过冲（3.3）。</li>
+<li><strong>音色参数</strong>：失谐、LFO、FM 调制指数里的常数都是写死在 <code>synth.c</code> 里的，未暴露到 <code>config.toml</code>（十）。</li>
+</ol>
+<hr />
+<p>这是 Arch Linux 系统适配的程序，纯数学可迁移部分都在 <code>engine.[h|c]</code> 和 <code>synth.[h|c]</code> 文件里。</p>
+<p><strong>代码位置索引</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>章节</th>
+<th>文件 / 函数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一</td>
+<td><code>engine.c</code> · <code>tp_engine_process</code> 第 2、4 步</td>
+</tr>
+<tr>
+<td>二</td>
+<td><code>engine.c</code> · 同函数第 3 步</td>
+</tr>
+<tr>
+<td>三</td>
+<td><code>engine.c</code> · <code>push_pause</code> / <code>recompute_thresholds</code> / <code>pct</code></td>
+</tr>
+<tr>
+<td>四</td>
+<td><code>engine.c</code> · 同函数第 5 步</td>
+</tr>
+<tr>
+<td>五</td>
+<td><code>engine.c</code> · <code>swell</code></td>
+</tr>
+<tr>
+<td>六</td>
+<td><code>engine.c</code> · <code>schedule_chord</code> / <code>trigger_bell</code> / <code>tp_engine_init</code></td>
+</tr>
+<tr>
+<td>七</td>
+<td><code>engine.c</code> · 第 7 步</td>
+</tr>
+<tr>
+<td>八</td>
+<td><code>engine.c</code> 第 7 步 + <code>synth.c</code> · <code>tp_synth_render</code></td>
+</tr>
+<tr>
+<td>九</td>
+<td><code>synth.c</code> · <code>tp_synth_render</code> / <code>comb_proc</code> / <code>ap_proc</code></td>
+</tr>
+<tr>
+<td>十</td>
+<td><code>synth.c</code> · <code>tp_synth_note_on</code> / <code>tp_synth_render</code></td>
+</tr>
+<tr>
+<td>击键采集</td>
+<td><code>keys.c</code> · <code>is_typing_key</code> / <code>keys_thread</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+  <nav class="float-nav" aria-label="快捷导航">
+  <button type="button" class="fn-btn" id="fn-list" title="返回列表" aria-label="返回列表">
+    
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+       <line x1="8" y1="6" x2="21" y2="6"/>
+       <line x1="8" y1="12" x2="21" y2="12"/>
+       <line x1="8" y1="18" x2="21" y2="18"/>
+       <circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>
+    </svg>
+  </button>
+  <button type="button" class="fn-btn" id="fn-top" title="回到顶部" aria-label="回到顶部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 15 12 9 18 15"/>
+        </svg>
+      </button>
+      <button type="button" class="fn-btn" id="fn-bottom" title="回到底部" aria-label="回到底部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+    </nav>
+
+  <nav class="post-nav">
+    
+      <a class="prev" href="/posts/typepad-typingasplaying-designmotivation/"><span class="label">← 上一篇</span><span class="title">typepad — 打字即演奏（设计动机）</span></a>
+    
+    <span></span>
+  </nav>
+</article>
+
+<aside id="toc-panel" class="toc-panel" aria-hidden="true">
+  <button id="toc-toggle" class="toc-toggle" title="目录">目录</button>
+  <nav class="toc-body"></nav>
+</aside>
+
+
+</main>
+<footer class="site-footer">
+  <span>© chunshuyumao</span>
+  <a href="/rss.xml">RSS</a>
+</footer>
+<script src="/js/theme.js"></script>
+<script src="/js/code-copy.js"></script>
+<script src="/js/toc.js"></script>
+<script src="/js/float-nav.js"></script>
+
+</body>
+</html>

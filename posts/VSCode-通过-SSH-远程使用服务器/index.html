@@ -1,0 +1,226 @@
+
+<!DOCTYPE html>
+<html lang="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VSCode 通过 SSH 远程使用服务器 · 椿树与猫</title>
+
+<link rel="canonical" href="https://chunshuyumao.github.io/posts/VSCode-%e9%80%9a%e8%bf%87-SSH-%e8%bf%9c%e7%a8%8b%e4%bd%bf%e7%94%a8%e6%9c%8d%e5%8a%a1%e5%99%a8/">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/highlight.css">
+<link rel="alternate" type="application/rss+xml" href="/rss.xml">
+<script>
+(function(){var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark';})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">椿树与猫</a>
+  <nav>
+    <a href="/archives/">归档</a>
+    <a href="/tags/">标签</a>
+    <a href="/search/">搜索</a>
+    <button id="theme-toggle" title="切换主题">◐</button>
+  </nav>
+</header>
+<main>
+
+  
+<article class="post">
+  <h1>VSCode 通过 SSH 远程使用服务器</h1>
+  <div class="meta">
+    <time datetime="2022-11-22">2022年11月22日</time>
+    · <a class="tag" href="/tags/SSH/">SSH</a> 
+  </div>
+
+  <details class="toc-mobile">
+    <summary>目录</summary>
+    <nav class="toc-body"></nav>
+  </details>
+
+  <div class="prose"><h1 id="前言">前言</h1>
+<p>统计计算和机器学习常常需要借助计算力更强的计算机，也就是服务器。然而服务器一般只能通过 SSH(Secure Shell) 登陆，没有界面。SSH 可以在自己的电脑和服务器之间建立安全的链接，使用自己的服务器。没有界面只有控制台，对于浸淫命令行操作的人来说不是什么大问题；然而很多的科研人员并不是专业开发人员，并不一定对计算机很了解，只有一个终端就成了障碍。</p>
+<p><a href="https://code.visualstudio.com/">VS Code(Visual Studio Code)</a> 是微软推出的一款跨平台编辑器。因其强大的扩展能力和微软雄厚的资金支持，VS Code 得到快速发展，现在基本成一个可以配置成任何一门语言 IDE(Integrated Development Environment，集成开发环境) 的编辑器。鉴于此，本篇将通过简单的配置，在 VS Code 上使用自己的远程服务器。</p>
+<h1 id="预备">预备</h1>
+<p>想使用 SSH 需要自己的电脑安装 SSH。Windows、Linux 和 MacOS 系统一般都自带 SSH。Windows10 以下则需要手动配置。验证自己电脑是否有 SSH，可以打开控制台，输入 <code>ssh --version</code>. 如果出现类似的提示则表明本机的 SSH 可以使用。如果不可以用，Windows 系统到 <a href="https://learn.microsoft.com/zh-cn/windows-server/administration/openssh/openssh_install_firstuse?tabs=gui">微软教程</a> 查看如何安装；MacOS 使用 <code>brew install openssl</code> 进行安装，一般预装；Linux 系统没有安装就使用自己的包管理器或到软件应用商店安装。</p>
+<blockquote>
+<p>Linux 系统的包管理器太复杂了，一般来说</p>
+<p>Arch Linux 系列: <code>sudo pacman -Syu openssl</code></p>
+<p>Ubuntu/Debian 系列: <code>sudo apt install openssl</code></p>
+<p>RHEL 系列: <code>dnf install openssl</code> 或者 <code>yum install openssl</code></p>
+<p>这是 Linux 最常见的三个分发版。</p>
+</blockquote>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122110635.png" alt="检查 SSH 是否安装成功" />
+<figcaption aria-hidden="true">检查 SSH 是否安装成功</figcaption>
+</figure>
+<p>SSH 准备好就可以安装 VS Code 了。</p>
+<h1 id="配置-vs-code">配置 VS Code</h1>
+<p>到 <a href="https://code.visualstudio.com/">VS Code(Visual Studio Code)</a> 官网去下载对应的版本然后安装。安装步骤比较简单，此处不再赘述。安装打开 VS Code 并按照提示安装中文插件，不愿使用中文本地化插件可以不安装。安装完毕之后选择左上角的四个方框的图标，那是插件商店。搜索 SSH，安装 Remote SSH 和 Remote X11，前者用于远程登录，后者用于端口转发。当然，也可以不安装后者。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122091008.png" alt="安装 SSH 插件" />
+<figcaption aria-hidden="true">安装 SSH 插件</figcaption>
+</figure>
+<p>插件安装完毕按 <code>CTRL+SHIFT+P</code> 快捷键调出命令面板，输入 ssh 添加主机——也就是服务器。输入 <code>ssh username@hostip</code> 添加主机，然后保存。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122091126.png" alt="调出命令面板" />
+<figcaption aria-hidden="true">调出命令面板</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122091302.png" alt="添加主机" />
+<figcaption aria-hidden="true">添加主机</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122091340.png" alt="选择保存的文件" />
+<figcaption aria-hidden="true">选择保存的文件</figcaption>
+</figure>
+<p>添加完毕，VS Code 会提示是否连接，这时候可以选择连接。下次想要再使用不需要添加主机，而是直接呼出命令面板，然后输入 ssh connect 即可：</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122091358.png" alt="是否连接" />
+<figcaption aria-hidden="true">是否连接</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122091506.png" alt="再次连接" />
+<figcaption aria-hidden="true">再次连接</figcaption>
+</figure>
+<p>第一次连接，VS Code 会询问主机是什么系统，一般服务器都是 Linux，这里演示的主机服务器是 Linux，所以选择 Linux 系统。连接速度因人而异，期间可能需要输入密码。这里的演示不需要，因为后面可以设置不需要密码登录。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122091532.png" alt="Linux 主机" />
+<figcaption aria-hidden="true">Linux 主机</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122091546.png" alt="正在连接" />
+<figcaption aria-hidden="true">正在连接</figcaption>
+</figure>
+<p>连接成功后会弹出一个提示，告诉你对主机的配置放在何处，不用担心。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122091629.png" alt="弹出的提示" />
+<figcaption aria-hidden="true">弹出的提示</figcaption>
+</figure>
+<p>按照 <code>终端-&gt;新建终端</code> 或者快捷键打开终端。这时可以看到服务器的终端。</p>
+<h1 id="使用-vs-code">使用 VS Code</h1>
+<p>在连接 SSH 的前提下看到左边启动界面有一个打开文件夹的操作，可以选择打开服务器的目录。打开目录时，VS Code 会询问是否信任该目录。勾选信任，不然无法操作。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122092128.png" alt="打开目录" />
+<figcaption aria-hidden="true">打开目录</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122092204.png" alt="信任" />
+<figcaption aria-hidden="true">信任</figcaption>
+</figure>
+<p>信任之后可以打开目录下的文件。打开文件时 VS Code 会提示是否安装某些插件，建议直接选择安装这类插件。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122092305.png" alt="打开文件" />
+<figcaption aria-hidden="true">打开文件</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122092330.png" alt="安装插件" />
+<figcaption aria-hidden="true">安装插件</figcaption>
+</figure>
+<p>VS Code 功能非常强大，可以在左边 Git 侧边栏查看修改的文件有哪些。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122092420.png" alt="Git 侧边栏" />
+<figcaption aria-hidden="true">Git 侧边栏</figcaption>
+</figure>
+<p>插件安装完毕可以进行其他操作，比如看到 VS Code 提示找不到这些 Python 包。这是因为我们没有激活合适的服务器环境。这里的服务器使用 conda/mamba 进行环境管理，可以手动选择合适的环境。呼出命令面板，输入 <code>python interpreter</code> 寻找合适的 Python 环境。我的服务器工作环境是 Pytoch2，因此选择该环境。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122092553.png" alt="没有找到合适的包" />
+<figcaption aria-hidden="true">没有找到合适的包</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122092814.png" alt="呼出命令面板" />
+<figcaption aria-hidden="true">呼出命令面板</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122092835.png" alt="选择环境" />
+<figcaption aria-hidden="true">选择环境</figcaption>
+</figure>
+<p>选择合适的环境后，VS Code 可以找到 Python 包了。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122092915.png" alt="找到软件包" />
+<figcaption aria-hidden="true">找到软件包</figcaption>
+</figure>
+<h1 id="运行">运行</h1>
+<p>打开好环境，我们可以尝试运行。选择 VS Code 右上角的运行，点击即可。运行的输出会出现在终端。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122093014.png" alt="运行" />
+<figcaption aria-hidden="true">运行</figcaption>
+</figure>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122093042.png" alt="终端输入" />
+<figcaption aria-hidden="true">终端输入</figcaption>
+</figure>
+<p>运行结果如何先不管。但是如果输入有图片，VS Code 也可以查看。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122093554.png" alt="查看图片" />
+<figcaption aria-hidden="true">查看图片</figcaption>
+</figure>
+<h1 id="关闭">关闭</h1>
+<p>当运行完毕，没有其他工作了，可以选择关闭 SSH 连接。呼出命令面板，输入 <code>close remote connection</code> ，确认即可。</p>
+<h1 id="后语">后语</h1>
+<p>简单记录一下罢了。除了 VS Code，其实还可以使用 Jupyter。不过自己的工作环境安装 Jupyter 有问题，除非新建环境。既然如此，那又何必折腾？虽然 Jupyter 看起来确实漂亮。</p>
+<h1 id="补充">补充</h1>
+<p>如何使用 SSH 密钥直接登陆服务器，不用每次都输入密码？</p>
+<p>在自己的终端输入</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ssh-keygen <span class="at">-r</span> rsa</span></code></pre></div>
+<p>回车三次。不需要输入啥。这一步会在自己家目录 <code>.ssh</code> 下生成两个密钥文件: id_rsa 和 id_rsa.pub，前者是私钥后者是公钥。公钥可以部署到服务器用于配对，私钥用于确认身份。私钥不可公开，否则就没有意义了。</p>
+<figure>
+<img src="https://cdn.jsdelivr.net/gh/chunshuyumao/202203@master/20221122124637.gif" alt="生成密钥对" />
+<figcaption aria-hidden="true">生成密钥对</figcaption>
+</figure>
+<p>生成密钥对之后在命令行输入</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> ssh-copy-id user@host</span></code></pre></div>
+<p><code>user</code> 是用户名，<code>host</code> 是服务器 IP。这会默认复制你的公钥到服务器 <code>~/.ssh/authorized_keys</code> 文件中。做完这些，以后登录服务器就不必输入密码了。</p>
+</div>
+
+  <nav class="float-nav" aria-label="快捷导航">
+  <button type="button" class="fn-btn" id="fn-list" title="返回列表" aria-label="返回列表">
+    
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+       <line x1="8" y1="6" x2="21" y2="6"/>
+       <line x1="8" y1="12" x2="21" y2="12"/>
+       <line x1="8" y1="18" x2="21" y2="18"/>
+       <circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>
+    </svg>
+  </button>
+  <button type="button" class="fn-btn" id="fn-top" title="回到顶部" aria-label="回到顶部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 15 12 9 18 15"/>
+        </svg>
+      </button>
+      <button type="button" class="fn-btn" id="fn-bottom" title="回到底部" aria-label="回到底部">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+    </nav>
+
+  <nav class="post-nav">
+    
+      <a class="prev" href="/posts/Pandoc-%e7%94%9f%e6%88%90%e5%8f%82%e8%80%83%e6%96%87%e7%8c%ae%e7%9a%84-etal-%e9%97%ae%e9%a2%98/"><span class="label">← 上一篇</span><span class="title">Pandoc 生成参考文献的 etal 问题</span></a>
+    
+    
+      <a class="next" href="/posts/after-a-year-of-using-linux-as-the-main-computer/"><span class="label">下一篇 →</span><span class="title">使用 Linux 作为主力机一年后</span></a>
+    
+  </nav>
+</article>
+
+<aside id="toc-panel" class="toc-panel" aria-hidden="true">
+  <button id="toc-toggle" class="toc-toggle" title="目录">目录</button>
+  <nav class="toc-body"></nav>
+</aside>
+
+
+</main>
+<footer class="site-footer">
+  <span>© chunshuyumao</span>
+  <a href="/rss.xml">RSS</a>
+</footer>
+<script src="/js/theme.js"></script>
+<script src="/js/code-copy.js"></script>
+<script src="/js/toc.js"></script>
+<script src="/js/float-nav.js"></script>
+
+</body>
+</html>
