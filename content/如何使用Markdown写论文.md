@@ -1,5 +1,5 @@
 ---
-title: 如何使用Markdown写论文
+title: 如何使用 Markdown 写论文
 hide: false
 tags:
   - Zettlr

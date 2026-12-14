@@ -126,6 +126,15 @@ main {
 .prose ul, .prose ol { padding-left: 1.5em; margin: 0 0 1.15em; }
 .prose li { margin: 0.25em 0; }
 .prose img { max-width: 100%; height: auto; display: block; margin: 1.5em auto; }
+.prose figcaption {
+  margin-top: 0.5em;
+  font-size: 0.875em;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+  padding-inline: 1em;
+  color: var(--muted);
+}
 .prose blockquote {
   margin: 1.2em 0;
   padding: 0.6em 1em;

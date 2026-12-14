@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -72,13 +74,13 @@ func loadConfig(path string) (*Config, error) {
 		c.Build.StaticDir = "static"
 	}
 	if c.Deploy.Branch == "" {
-		c.Deploy.Branch = "gh-pages"
+		c.Deploy.Branch = "main"
 	}
 	if len(c.Pandoc.Args) == 0 {
 		c.Pandoc.Args = []string{
-			"-f", "markdown+footnotes+tex_math_dollars+pipe_tables+strikeout",
-			"-t", "html5", "--wrap=none", "--mathml",
-			"--highlight-style=tango",
+			"-f", "markdown+footnotes+east_asian_line_breaks+tex_math_dollars+pipe_tables+strikeout",
+			"-t", "html5", "--wrap=none", "--math-method=mathml",
+			"--syntax-highlight=tango",
 		}
 	}
 	return &c, nil
@@ -133,11 +135,14 @@ func parsePost(path string) (*Post, error) {
 		}
 		p.Slug = base
 	}
+	if p.Slug == "" {
+		return nil, fmt.Errorf("%s: 无法推断 slug，请在 front matter 中显式指定", path)
+	}
 	p.URL = "/posts/" + p.Slug + "/"
 
 	// 正文交给 Pandoc
 	body := string(m[2])
-	html, err := runPandoc(body)
+	html, err := runPandocCached(body)
 	if err != nil {
 		return nil, fmt.Errorf("%s: pandoc 失败: %w", path, err)
 	}
@@ -176,6 +181,40 @@ func runPandoc(md string) (string, error) {
 	return out.String(), nil
 }
 
+// ---------- Pandoc 结果缓存 ----------
+
+var cacheDir string // 由 doBuild 设置，如 .cache/pandoc
+
+func hashKey(parts ...string) string {
+	h := sha256.New()
+	for _, p := range parts {
+		h.Write([]byte(p))
+		h.Write([]byte{0}) // 分隔符，防止拼接歧义
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+func runPandocCached(md string) (string, error) {
+	if cacheDir == "" {
+		return runPandoc(md)
+	}
+	argsKey := strings.Join(globalCfg.Pandoc.Args, "\x00")
+	key := hashKey(md, argsKey)
+	cachePath := filepath.Join(cacheDir, key+".html")
+
+	if b, err := os.ReadFile(cachePath); err == nil {
+		return string(b), nil
+	}
+	html, err := runPandoc(md)
+	if err != nil {
+		return "", err
+	}
+	if err := os.MkdirAll(cacheDir, 0755); err == nil {
+		_ = os.WriteFile(cachePath, []byte(html), 0644)
+	}
+	return html, nil
+}
+
 var tagRe = regexp.MustCompile(`<[^>]+>`)
 
 func stripHTML(s string) string {
@@ -205,6 +244,7 @@ type PageData struct {
 	TotalPages  int
 	Query       string
 	IsHome      bool
+	IsNotFound  bool
 
 	PrevPost *Post
 	NextPost *Post
@@ -273,9 +313,7 @@ func (b *Builder) LoadPosts() error {
 
 func (b *Builder) Build() error {
 	out := b.cfg.Build.OutputDir
-	if err := os.RemoveAll(out); err != nil {
-		return err
-	}
+	// 增量构建：不再 RemoveAll，保留旧产物。需要彻底重来时用 `blog clean`。
 	if err := os.MkdirAll(out, 0755); err != nil {
 		return err
 	}
@@ -347,13 +385,30 @@ func (b *Builder) Build() error {
 		return err
 	}
 
-	// search.json
+	// 404
+	if err := b.render("list.html", filepath.Join(out, "404.html"), &PageData{
+		Site:       b.cfg,
+		Title:      "页面未找到",
+		IsNotFound: true,
+	}); err != nil {
+		return err
+	}
+
+	// search 分片
 	if err := b.writeSearchJSON(); err != nil {
 		return err
 	}
 
 	// RSS
 	if err := b.writeRSS(); err != nil {
+		return err
+	}
+
+	// sitemap + robots
+	if err := b.writeSitemap(); err != nil {
+		return err
+	}
+	if err := b.writeRobots(); err != nil {
 		return err
 	}
 
@@ -473,6 +528,8 @@ func (b *Builder) collectYears() []YearGroup {
 	return out
 }
 
+// ---------- search 分片 ----------
+
 func (b *Builder) writeSearchJSON() error {
 	type item struct {
 		Title string   `json:"title"`
@@ -480,16 +537,55 @@ func (b *Builder) writeSearchJSON() error {
 		Tags  []string `json:"tags"`
 		Text  string   `json:"text"`
 	}
-	var items []item
+
+	const chunkSize = 50
+
+	var all []item
 	for _, p := range b.posts {
-		items = append(items, item{p.Title, p.URL, p.Tags, p.Plain})
+		all = append(all, item{p.Title, p.URL, p.Tags, p.Plain})
 	}
-	data, err := json.Marshal(items)
+
+	outDir := b.cfg.Build.OutputDir
+
+	// 清掉旧分片，避免残留
+	old, _ := filepath.Glob(filepath.Join(outDir, "search-*.json"))
+	for _, f := range old {
+		_ = os.Remove(f)
+	}
+
+	type chunkMeta struct {
+		File  string `json:"file"`
+		Count int    `json:"count"`
+	}
+	var chunks []chunkMeta
+
+	for i := 0; i < len(all); i += chunkSize {
+		end := min(i+chunkSize, len(all))
+		part := all[i:end]
+		name := fmt.Sprintf("search-%d.json", i/chunkSize)
+		data, err := json.Marshal(part)
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(outDir, name), data, 0644); err != nil {
+			return err
+		}
+		chunks = append(chunks, chunkMeta{File: name, Count: len(part)})
+	}
+
+	index := struct {
+		Total  int         `json:"total"`
+		Chunks []chunkMeta `json:"chunks"`
+	}{Total: len(all), Chunks: chunks}
+
+	data, err := json.Marshal(index)
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(b.cfg.Build.OutputDir, "search.json"), data, 0644)
+	return os.WriteFile(filepath.Join(outDir, "search-index.json"), data, 0644)
 }
+
+// ---------- RSS ----------
 
 func (b *Builder) writeRSS() error {
 	var buf bytes.Buffer
@@ -520,6 +616,45 @@ func (b *Builder) writeRSS() error {
 	}
 	buf.WriteString("</channel></rss>\n")
 	return os.WriteFile(filepath.Join(b.cfg.Build.OutputDir, "rss.xml"), buf.Bytes(), 0644)
+}
+
+// ---------- sitemap / robots ----------
+
+func (b *Builder) writeSitemap() error {
+	var buf bytes.Buffer
+	esc := func(s string) string {
+		r := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&apos;")
+		return r.Replace(s)
+	}
+	base := strings.TrimRight(b.cfg.Site.BaseURL, "/")
+
+	buf.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
+	buf.WriteString(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")
+
+	add := func(loc string, lastmod time.Time, priority string) {
+		fmt.Fprintf(&buf, "  <url>\n    <loc>%s</loc>\n", esc(base+loc))
+		if !lastmod.IsZero() {
+			fmt.Fprintf(&buf, "    <lastmod>%s</lastmod>\n", lastmod.Format("2006-01-02"))
+		}
+		fmt.Fprintf(&buf, "    <priority>%s</priority>\n  </url>\n", priority)
+	}
+
+	add("/", time.Time{}, "1.0")
+	for _, p := range b.posts {
+		add(p.URL, p.Date, "0.8")
+	}
+	add("/tags/", time.Time{}, "0.4")
+	add("/archives/", time.Time{}, "0.4")
+	add("/search/", time.Time{}, "0.2")
+
+	buf.WriteString("</urlset>\n")
+	return os.WriteFile(filepath.Join(b.cfg.Build.OutputDir, "sitemap.xml"), buf.Bytes(), 0644)
+}
+
+func (b *Builder) writeRobots() error {
+	base := strings.TrimRight(b.cfg.Site.BaseURL, "/")
+	content := "User-agent: *\nAllow: /\n\nSitemap: " + base + "/sitemap.xml\n"
+	return os.WriteFile(filepath.Join(b.cfg.Build.OutputDir, "robots.txt"), []byte(content), 0644)
 }
 
 // ---------- 工具 ----------
@@ -574,13 +709,6 @@ func copyDir(src, dst string) error {
 }
 
 // ---------- main：子命令 ----------
-//
-//	blog build [-serve] [-port N]   构建（可选同时起本地预览）
-//	blog serve  [-port N]           仅起静态服务器，不重新构建
-//	blog deploy [-skip-build]       构建并发布到 GitHub Pages（remote 读 config）
-//	blog clean                      清空输出目录
-//
-// 不带子命令时默认 build
 
 func main() {
 	cmd := "build"
@@ -598,6 +726,8 @@ func main() {
 		runDeploy()
 	case "clean":
 		runClean()
+	case "new":
+		runNew()
 	case "help":
 		usage()
 	default:
@@ -613,6 +743,7 @@ func usage() {
   blog serve [-port N] [-config path]            仅起静态服务器，不重新构建
   blog deploy [-skip-build] [-config path]       构建并发布到 GitHub Pages
   blog clean [-config path]                      清空输出目录
+  blog new <slug> [-title T] [-tags a,b] [-config path]   新建文章模板
 `)
 }
 
@@ -626,6 +757,11 @@ func mustLoadConfig(path string) *Config {
 }
 
 func doBuild(cfg *Config) {
+	if _, err := exec.LookPath("pandoc"); err != nil {
+		log.Fatal("未找到 pandoc，请先安装：https://pandoc.org/installing.html")
+	}
+	cacheDir = filepath.Join(".cache", "pandoc")
+
 	b, err := NewBuilder(cfg)
 	if err != nil {
 		log.Fatal(err)
@@ -713,6 +849,133 @@ func cleanOutput(cfg *Config) error {
 	}
 	fmt.Printf("已清理 %s/\n", out)
 	return nil
+}
+
+const postTemplate = `---
+title: %s
+date: %s
+tags: [%s]
+description: ""
+slug: %s
+draft: true
+---
+
+<!--
+  写作说明（本注释不会出现在渲染结果里，可删除）：
+
+  front matter 字段：
+    title       必填，文章标题
+    date        必填，支持以下格式之一：
+                  2006-01-02
+                  2006-01-02 15:04
+                  2006-01-02 15:04:05
+                  2006-01-02T15:04:05Z07:00（RFC3339）
+    tags        可选，字符串数组，如 [Go, 博客]
+    description 可选，用于 <meta> 与 RSS 摘要
+    slug        可选，缺省取文件名（去掉 YYYY-MM-DD- 前缀）
+    draft       true 时不参与构建
+
+  正文使用 Pandoc 渲染，默认启用的扩展：
+    footnotes          脚注：文字[1](@ref)  ……  [1](@ref): 注释内容
+    tex_math_dollars   数学：行内 $E=mc^2$，块级 $$...$$
+    pipe_tables        表格：| a | b | 配 --- 分隔行
+    strikeout          删除线：~~text~~
+  代码高亮由 --syntax-highlight=tango 控制。
+
+  图片、链接等标准 Markdown 语法均可用。
+-->
+
+# 正文标题
+
+在这里开始写正文。
+
+## 二级标题
+
+一段普通段落，支持 **加粗**、*斜体*、~~删除线~~、`+"行内代码`。"+`
+
+### 列表
+
+- 项目一
+- 项目二
+
+### 代码块
+
+` + "```go" + `
+package main
+
+func main() {
+    println("hello")
+}
+` + "```" + `
+
+### 表格
+
+| 列 A | 列 B |
+| ---- | ---- |
+| 1    | 2    |
+
+### 数学公式
+
+行内 $a^2 + b^2 = c^2$，块级：
+
+$$
+\int_0^1 x^2 \, dx = \frac{1}{3}
+$$
+
+### 脚注
+
+这里有一个脚注[^note]。
+
+[^note]: 这是脚注内容。
+
+### 引用
+
+> 引用块示例。
+`
+
+func runNew() {
+	fs := flag.NewFlagSet("new", flag.ExitOnError)
+	cfgPath := fs.String("config", "config.yaml", "配置文件")
+	title := fs.String("title", "", "文章标题（缺省用 slug）")
+	tags := fs.String("tags", "", "逗号分隔的标签")
+	fs.Parse(os.Args[1:])
+
+	args := fs.Args()
+	if len(args) == 0 {
+		log.Fatal("用法: blog new <slug> [-title T] [-tags a,b]")
+	}
+	slug := args[0]
+
+	cfg := mustLoadConfig(*cfgPath)
+
+	t := *title
+	if t == "" {
+		t = slug
+	}
+	tagList := ""
+	if *tags != "" {
+		parts := strings.Split(*tags, ",")
+		for i := range parts {
+			parts[i] = strings.TrimSpace(parts[i])
+		}
+		tagList = strings.Join(parts, ", ")
+	}
+
+	now := time.Now()
+	name := now.Format("2006-01-02") + "-" + slug + ".md"
+	path := filepath.Join(cfg.Build.ContentDir, name)
+	if _, err := os.Stat(path); err == nil {
+		log.Fatalf("%s 已存在", path)
+	}
+	if err := os.MkdirAll(cfg.Build.ContentDir, 0755); err != nil {
+		log.Fatal(err)
+	}
+
+	content := fmt.Sprintf(postTemplate, t, now.Format("2006-01-02 15:04"), tagList, slug)
+	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("已创建 %s\n", path)
 }
 
 func deployToGitHub(cfg *Config) error {
